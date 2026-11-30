@@ -1,5 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { Group } from '../model/snapcast.model';
+import { Group } from 'src/app/model/snapcast.model';
 
 @Component({
   selector: 'app-client-name',
