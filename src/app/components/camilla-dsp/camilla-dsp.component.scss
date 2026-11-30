@@ -114,3 +114,8 @@ ion-toggle {
   --handle-border-radius: 50%;
   border: 0;
 }
+
+/* Long addresses (e.g. IPv6) must wrap instead of stretching the layout */
+.problem-label {
+  overflow-wrap: anywhere;
+}

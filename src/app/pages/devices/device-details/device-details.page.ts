@@ -8,6 +8,7 @@ import { Observable } from 'rxjs';
 import { Client, Group, SnapCastServerStatusResponse, Stream } from 'src/app/model/snapcast.model';
 import { CoverDataService } from 'src/app/services/cover-data.service';
 import { SnapcastService } from 'src/app/services/snapcast.service';
+import { getHostAddress } from 'src/app/utils/host-address.util';
 
 @Component({
   selector: 'app-device-details',
@@ -73,7 +74,7 @@ export class DeviceDetailsPage implements OnInit {
   }
 
   openCamillaDspFullscreen(): void {
-    const ip = this.group?.clients[0]?.host.ip?.replace(/^::ffff:/i, '');
+    const ip = getHostAddress(this.group?.clients[0]?.host);
     if (!ip) {
       console.error('DeviceDetailsPage: No client address available for CamillaDSP');
       return;

@@ -5,6 +5,7 @@ import { AlertController, ModalController, ToastController } from '@ionic/angula
 import { Observable, firstValueFrom } from 'rxjs';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { Client } from 'src/app/model/snapcast.model';
+import { getHostAddress } from 'src/app/utils/host-address.util';
 import { BeatnikHardwareService, HardwareStatus } from 'src/app/services/beatnik-hardware.service';
 import { BeatnikSnapcastService, SnapcastActionResponse } from 'src/app/services/beatnik-snapcast.service';
 import { ChooseSpeakersComponent } from '../choose-speakers/choose-speakers.component';
@@ -104,7 +105,7 @@ export class ClientInfoComponent implements OnChanges {
 
   // Explicit host first, otherwise the Snapcast client's IP
   private async resolveHost(): Promise<string> {
-    let address = this.host?.trim() || (this.client ? this.client.host.ip.replace('::ffff:', '') : '');
+    let address = this.host?.trim() || getHostAddress(this.client?.host);
     // The client running on the server itself reports a local address, so use the configured server instead
     if (LOCAL_ADDRESSES.includes(address)) {
       const result = await Preferences.get({ key: UserPreference.SERVER_URL });
