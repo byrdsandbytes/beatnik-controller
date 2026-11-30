@@ -9,7 +9,7 @@ import { Preferences } from '@capacitor/preferences';
 import { AlertController, ToastController } from '@ionic/angular';
 import { SwiperOptions } from 'swiper';
 import { BeatnikSnapcastService } from 'src/app/services/beatnik-snapcast.service';
-import { getHostAddress } from 'src/app/utils/host-address.util';
+import { HostAddressService } from 'src/app/services/host-address.service';
 
 @Component({
   selector: 'app-snapcast-status',
@@ -49,7 +49,8 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     private beatnikHardwareService: BeatnikHardwareService,
     private beatnikSnapcastService: BeatnikSnapcastService,
     private toastController: ToastController,
-    private alertController: AlertController) {
+    private alertController: AlertController,
+    private hostAddressService: HostAddressService) {
 
   }
 
@@ -142,7 +143,7 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
 
   // Snapcast may report IPv6 (mapped or link-local) addresses, show the one we connect to
   formatIpAddress(host: Host): string {
-    return getHostAddress(host);
+    return this.hostAddressService.getAddress(host);
   }
 
   async rebootDevice(ip: string): Promise<void> {
@@ -172,17 +173,8 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     }).then(toast => toast.present());
   }
 
-  async getUrl(host: Host): Promise<string> {
-
-    let ipAddress = getHostAddress(host);
-    console.log('Original IP address:', host.ip);
-    // if ip adress is 127.0.0.1 or localhost, it's the client running on the server so we get the server ip from user preferences
-    if (ipAddress === '127.0.0.1' || ipAddress === 'localhost') {
-      await Preferences.get({ key: UserPreference.SERVER_URL }).then((result) => {
-        ipAddress = result.value ?? '';
-      });
-    }
-    return ipAddress;
+  getUrl(host: Host): Promise<string> {
+    return this.hostAddressService.resolve(host);
   }
 
   async rebootServer(): Promise<void> {
