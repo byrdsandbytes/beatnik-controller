@@ -8,4 +8,5 @@ export enum UserPreference {
     SCAN_FOR_DEVICES_ON_STARTUP = 'scanForDevicesOnStartup',
     SIGNAL_METER_STYLE = 'signalMeterStyle',
     CONTROL_STYLE = 'controlStyle',
+    GROUP_ORDER = 'groupOrder',
 }

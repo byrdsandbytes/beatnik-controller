@@ -39,7 +39,22 @@
 
       <ion-list-header>
         <ion-label>Device Groups</ion-label>
+        <ion-button *ngIf="!reorderMode" fill="clear" (click)="startReorder(state.server.groups)">Reorder</ion-button>
+        <ion-button *ngIf="reorderMode" fill="clear" (click)="cancelReorder()">Cancel</ion-button>
+        <ion-button *ngIf="reorderMode" fill="clear" [strong]="true" (click)="saveReorder()">Done</ion-button>
       </ion-list-header>
+
+      <ion-reorder-group *ngIf="reorderMode" [disabled]="false" (ionReorderEnd)="onReorderEnd($event)">
+        <ion-item *ngFor="let group of reorderGroups; trackBy: trackByGroup" color="light">
+          <ion-label>
+            <h2>{{ group.name || group.id }}</h2>
+            <p>Clients: {{ group.clients.length }}</p>
+          </ion-label>
+          <ion-reorder slot="end"></ion-reorder>
+        </ion-item>
+      </ion-reorder-group>
+
+      <ng-container *ngIf="!reorderMode">
       <ion-card color="light" *ngFor="let group of state.server.groups" [routerLink]="['/devices', group.id]">
         <div class="group-card-row">
           <app-snapcast-group-preview class="group-thumb" [group]="group" [streams]="state.server.streams"
@@ -55,6 +70,7 @@
           </div>
         </div>
       </ion-card>
+      </ng-container>
 
 
     </ion-list>
