@@ -20,9 +20,12 @@
         <ion-input labelPlacement="floating" label="Username" (ionInput)="setUserName()" type="text"
           placeholder="Enter your name" [(ngModel)]="userName"></ion-input>
       </ion-item>
-      <ion-item>
-        <ion-input labelPlacement="floating" label="Server Url" (ionInput)="setServerUrl()" type="text"
-          placeholder="Enter server URL" [(ngModel)]="serverUrl"></ion-input>
+      <ion-item [routerLink]="['/households']" [detail]="true" *ngIf="activeHousehold$ | async as household">
+        <ion-icon slot="start" name="home-outline"></ion-icon>
+        <ion-label>
+          <h3>Household</h3>
+          <p>{{ household.name }} · {{ household.serverUrl || 'No server set' }}</p>
+        </ion-label>
       </ion-item>
       <ion-item>
         <ion-label>Scan for devices on startup</ion-label>
@@ -30,6 +33,5 @@
       </ion-item>
 
     </ion-list>
-    <ion-button expand="full" (click)="connectToServer()">Connect to Server</ion-button>
   </div>
 </ion-content>

@@ -9,4 +9,6 @@ export enum UserPreference {
     SIGNAL_METER_STYLE = 'signalMeterStyle',
     CONTROL_STYLE = 'controlStyle',
     GROUP_ORDER = 'groupOrder',
+    HOUSEHOLDS = 'households',
+    ACTIVE_HOUSEHOLD_ID = 'activeHouseholdId',
 }

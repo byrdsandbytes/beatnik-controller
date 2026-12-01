@@ -67,6 +67,19 @@ const routes: Routes = [
     loadChildren: () => import('./pages/settings/settings.module').then(m => m.SettingsPageModule)
   },
   {
+    path: 'households',
+    children: [
+      {
+        path: '',
+        loadChildren: () => import('./pages/households/households.module').then(m => m.HouseholdsPageModule)
+      },
+      {
+        path: ':id',
+        loadChildren: () => import('./pages/households/household-detail/household-detail.module').then(m => m.HouseholdDetailPageModule)
+      }
+    ]
+  },
+  {
     path: 'zeroconf',
     loadChildren: () => import('./pages/zeroconf/zeroconf.module').then( m => m.ZeroconfPageModule)
   },

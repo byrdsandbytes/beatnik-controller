@@ -23,6 +23,7 @@ import { Preferences } from '@capacitor/preferences';
 import { environment } from 'src/environments/environment';
 import { UserPreference } from '../enum/user-preference.enum';
 import { GroupOrderService, applyGroupOrder } from './group-order.service';
+import { HouseholdService } from './household.service';
 
 // --- Model Imports ---
 import {
@@ -335,6 +336,9 @@ export class SnapcastService implements OnDestroy {
   // --- Public Observables ---
   // Server state with the user's group order applied (display order only; Snapcast has no ordering).
   private readonly groupOrder = inject(GroupOrderService);
+  private readonly householdService = inject(HouseholdService);
+  // Host of the server we last connected to, so state from a previous server/household isn't shown.
+  private currentHost: string | null = null;
   public readonly state$: Observable<SnapCastServerStatusResponse | null> = combineLatest([
     this._state,
     this.groupOrder.order$,
@@ -386,11 +390,22 @@ export class SnapcastService implements OnDestroy {
     this.disconnect();
     await new Promise(resolve => setTimeout(resolve, 500)); // Brief delay to ensure cleanup
     
-    // Check User Preferences
+    // Check User Preferences (SERVER_URL mirrors the active household, so load households first)
     if (!overrideUserPreference) {
+      try {
+        await this.householdService.ensureLoaded();
+      } catch (err) {
+        console.error('SnapcastService: Failed to load households', err);
+      }
       const pref = await Preferences.get({ key: UserPreference.SERVER_URL });
       if (pref.value) finalHost = pref.value;
     }
+
+    // Switching to another server: drop the old server's state instead of showing it under the new one.
+    if (this.currentHost !== null && this.currentHost !== finalHost) {
+      this._state.next(null);
+    }
+    this.currentHost = finalHost;
 
     // Load the user's group order for this server before state arrives.
     await this.groupOrder.load(finalHost);

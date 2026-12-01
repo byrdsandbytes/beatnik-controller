@@ -1,0 +1,39 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/settings"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Households</ion-title>
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/households', 'new']">
+        <ion-icon slot="icon-only" name="add-circle-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="container">
+    <ion-header collapse="condense">
+      <ion-toolbar>
+        <ion-title size="large">Households</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-list *ngIf="{ households: households$ | async, active: activeHousehold$ | async } as vm">
+      <ion-item *ngFor="let household of vm.households; trackBy: trackByHousehold" [routerLink]="['/households', household.id]"
+        [detail]="true">
+        <ion-icon slot="start" [name]="household.id === vm.active?.id ? 'home' : 'home-outline'"></ion-icon>
+        <ion-label>
+          <h2>{{ household.name }}</h2>
+          <p>{{ household.serverUrl || 'No server set' }}</p>
+        </ion-label>
+        <ion-badge *ngIf="household.id === vm.active?.id" slot="end" color="success">Active</ion-badge>
+      </ion-item>
+    </ion-list>
+
+    <ion-note class="ion-padding hint">
+      Each household is one Snapcast server. Switch between them by tapping the title on the dashboard.
+    </ion-note>
+  </div>
+</ion-content>

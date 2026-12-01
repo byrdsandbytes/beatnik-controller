@@ -1,3 +1,4 @@
+import { PossessivePipe } from 'src/app/pipes/possessive.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +21,7 @@ import { SnapcastStreamPreviewModule } from 'src/app/components/snapcast-stream-
     FormsModule,
     IonicModule,
     DashboardPageRoutingModule,
+    PossessivePipe,
     SwiperModule,
     SnapcastStatusModule,
     SnapcastGroupPreviewModule,

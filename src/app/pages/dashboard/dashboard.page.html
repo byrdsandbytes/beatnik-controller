@@ -20,8 +20,11 @@
 
       </div>
       <ion-toolbar class="ion-margin-top">
-        <ion-title size="large"><span *ngIf="userPreeferenceUsername as name">{{name ? name+"s": 'Your'}}</span>
-          Home</ion-title>
+        <ion-title size="large" class="household-title" role="button" tabindex="0"
+          (click)="openHouseholdSwitcher()" (keydown.enter)="openHouseholdSwitcher()">
+          {{ userPreeferenceUsername | possessive }}
+          {{ (activeHousehold$ | async)?.name || 'Home' }}
+        </ion-title>
 
       </ion-toolbar>
     </ion-header>
@@ -55,7 +58,7 @@
 
     <div class="container">
       <ion-list-header>
-        <ion-label><span *ngIf="userPreeferenceUsername as name">{{name ? name+"s": 'Your'}}</span>
+        <ion-label><span>{{ userPreeferenceUsername | possessive }}</span>
           Devices</ion-label>
         <ion-button fill="clear" [routerLink]="'/ble-wifi-setup'">
           <ion-icon slot="icon-only" name="add-circle-outline"></ion-icon>
@@ -97,7 +100,7 @@
 
 
         <ion-list-header>
-          <ion-label><span *ngIf="userPreeferenceUsername as name">{{name ? name+"s": 'Your'}}</span>
+          <ion-label><span>{{ userPreeferenceUsername | possessive }}</span>
             Streams</ion-label>
         </ion-list-header>
         <swiper (swiper)="onSwiper($event)" (slideChange)="onSlideChange($event)" [config]="swiperConfig">
