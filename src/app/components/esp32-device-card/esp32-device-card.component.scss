@@ -1,0 +1,28 @@
+.connect-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+
+  .ip-input {
+    flex: 1;
+  }
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  min-height: 24px;
+
+  .native-ui-link {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.9em;
+  }
+}
+
+.error {
+  margin-top: 8px;
+}

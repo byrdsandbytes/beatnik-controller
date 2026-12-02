@@ -1,34 +1,21 @@
-import { Component, effect, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
 import { DspParameter } from 'src/app/model/louder-esp32-eq.model';
 import { LouderEsp32EqService } from 'src/app/services/louder-esp32-eq.service';
 
 /**
- * DSP flow selector and dynamic parameter sliders for a Louder-ESP32.
+ * DSP flow selector and dynamic parameter sliders for a Louder-ESP32 (device header: Esp32DeviceCardComponent).
  * All state lives in LouderEsp32EqService; this component only renders it.
  */
 @Component({
   selector: 'app-esp32-eq-panel',
   standalone: true,
-  imports: [IonicModule, FormsModule],
+  imports: [IonicModule],
   templateUrl: './esp32-eq-panel.component.html',
   styleUrls: ['./esp32-eq-panel.component.scss'],
 })
 export class Esp32EqPanelComponent {
   readonly eq = inject(LouderEsp32EqService);
-
-  /** Text field value; applied with Connect. */
-  ipInput = this.eq.deviceIp();
-
-  constructor() {
-    // Keep the input in sync when the device is changed from outside (e.g. route param).
-    effect(() => { this.ipInput = this.eq.deviceIp(); });
-  }
-
-  connect(): void {
-    this.eq.setDeviceIp(this.ipInput);
-  }
 
   onFlowChange(value: unknown): void {
     const enumValue = Number(value);

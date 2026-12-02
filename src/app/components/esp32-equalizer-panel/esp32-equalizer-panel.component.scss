@@ -1,0 +1,99 @@
+.eq-group {
+  margin-bottom: 16px;
+
+  &.collapsible ion-list-header {
+    cursor: pointer;
+  }
+}
+
+.group-description {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+// --- 15-band graphic EQ ---
+.bands {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 8px 12px 12px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  user-select: none; // dragging a band must not select the labels
+  -webkit-user-select: none;
+}
+
+.band {
+  flex: 1 0 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  scroll-snap-align: start;
+
+  &.changed .band-value {
+    font-weight: 600;
+  }
+}
+
+.band-value {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  min-height: 1em;
+}
+
+.band-label {
+  font-size: 0.65rem;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+
+.band-slider {
+  // Vertical range input (Safari 17.4+, Chrome 124+). min at the bottom.
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 28px;
+  height: 180px;
+  margin: 0;
+  accent-color: var(--ion-text-color, #000);
+  cursor: pointer;
+  touch-action: none; // don't scroll the band row while dragging a band
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+// --- regular parameters ---
+.param-body {
+  width: 100%;
+  padding-top: 8px;
+}
+
+.param-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .param-name {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .param-value {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.range-limit {
+  font-size: 0.75em;
+  opacity: 0.6;
+}
+
+.hint {
+  padding: 0 16px;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}

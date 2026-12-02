@@ -1,0 +1,35 @@
+<ion-card class="device-card">
+  <ion-card-header>
+    <ion-card-subtitle>Louder-ESP32 · TAS5805M</ion-card-subtitle>
+    <ion-card-title>Device</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <div class="connect-row">
+      <ion-input class="ip-input" label="Address" labelPlacement="stacked" placeholder="192.168.1.72"
+        inputmode="url" autocapitalize="off" [(ngModel)]="ipInput" (keyup.enter)="submit()"></ion-input>
+      <ion-button color="primary" (click)="submit()" [disabled]="loading()" aria-label="Connect">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </div>
+
+    <div class="status-row">
+      @if (loading()) {
+        <ion-badge color="medium">Loading…</ion-badge>
+      } @else if (saving()) {
+        <ion-badge color="warning">Saving…</ion-badge>
+      } @else if (connected() && !error()) {
+        <ion-badge color="success">Connected</ion-badge>
+      }
+      <a class="native-ui-link" [href]="device.nativeDspUiUrl()" target="_blank" rel="noopener">
+        Device Web UI
+        <ion-icon name="open-outline"></ion-icon>
+      </a>
+    </div>
+
+    @if (error(); as message) {
+      <ion-text color="danger">
+        <p class="error">{{ message }}</p>
+      </ion-text>
+    }
+  </ion-card-content>
+</ion-card>

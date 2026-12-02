@@ -1,0 +1,101 @@
+@if (eq.schema()) {
+  @for (group of eq.visibleGroups(); track group.name) {
+    <section class="eq-group" [class.collapsible]="group.collapsible">
+      <ion-list-header (click)="toggle(group)">
+        <ion-label>
+          {{ group.name }}
+          @if (group.description) {
+            <p class="group-description">{{ group.description }}</p>
+          }
+        </ion-label>
+        @if (group.layout === 'eq-bands') {
+          <ion-button fill="clear" size="small" [disabled]="isFlat(group)" (click)="flatten(group); $event.stopPropagation()">
+            Flatten
+          </ion-button>
+        }
+        @if (group.collapsible) {
+          <ion-icon [name]="isCollapsed(group) ? 'chevron-forward' : 'chevron-down'"></ion-icon>
+        }
+      </ion-list-header>
+
+      @if (!isCollapsed(group)) {
+        @if (group.layout === 'eq-bands') {
+          <!-- Graphic EQ: one vertical slider per band -->
+          <div class="bands" role="group" [attr.aria-label]="group.name">
+            @for (param of group.parameters; track param.key) {
+              <div class="band" [class.changed]="value(param) !== param.default">
+                <span class="band-value">{{ value(param) ?? '–' }}</span>
+                <input type="range" class="band-slider"
+                  [min]="param.min" [max]="param.max" [step]="param.step ?? 1"
+                  [value]="value(param) ?? param.default ?? 0"
+                  [disabled]="param.readonly || isUnavailable(param)"
+                  [attr.aria-label]="(param.label || param.name) + ' gain'"
+                  (input)="onBandInput(param, $event)" (change)="onBandChange(param, $event)"
+                  (dblclick)="resetParam(param)">
+                <span class="band-label">{{ param.label || param.name }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <ion-list>
+            @for (param of group.parameters; track param.key) {
+              @switch (param.type) {
+                @case ('enum') {
+                  <ion-item>
+                    <ion-select [label]="param.name" interface="action-sheet" [value]="value(param)"
+                      [disabled]="param.readonly" (ionChange)="onCommit(param, $event)">
+                      @for (option of param.values ?? []; track option.value) {
+                        <ion-select-option [value]="option.value">{{ option.name }}</ion-select-option>
+                      }
+                    </ion-select>
+                  </ion-item>
+                }
+                @case ('range') {
+                  <ion-item lines="full">
+                    <div class="param-body">
+                      <div class="param-header">
+                        <span class="param-name">{{ param.name }}</span>
+                        <span class="param-value">{{ formatValue(param) }}</span>
+                        <ion-button fill="clear" size="small" [disabled]="param.readonly || value(param) === param.default"
+                          (click)="resetParam(param)" [attr.aria-label]="'Reset ' + param.name">
+                          <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+                        </ion-button>
+                      </div>
+                      <ion-range [min]="param.min ?? 0" [max]="param.max ?? 100" [step]="param.step ?? 1"
+                        [value]="value(param) ?? param.min ?? 0" [disabled]="param.readonly || isUnavailable(param)"
+                        [attr.aria-label]="param.name"
+                        (ionInput)="onPreview(param, $event)" (ionChange)="onCommit(param, $event)"
+                        (dblclick)="resetParam(param)">
+                        <ion-label slot="start" class="range-limit">{{ param.min }}</ion-label>
+                        <ion-label slot="end" class="range-limit">{{ param.max }}</ion-label>
+                      </ion-range>
+                    </div>
+                  </ion-item>
+                }
+                @case ('float') {
+                  <ion-item>
+                    <ion-input type="number" [label]="param.name" labelPlacement="stacked"
+                      [value]="value(param)" [min]="param.min" [max]="param.max" [step]="'' + (param.step ?? 0.000001)"
+                      [disabled]="param.readonly || isUnavailable(param)" [placeholder]="isUnavailable(param) ? 'n/a' : ''"
+                      (ionChange)="onCommit(param, $event)"></ion-input>
+                  </ion-item>
+                }
+                @default {
+                  <ion-item>
+                    <ion-label class="ion-text-wrap">
+                      <p>{{ param.name }}: unsupported type "{{ param.type }}"</p>
+                    </ion-label>
+                  </ion-item>
+                }
+              }
+            }
+          </ion-list>
+        }
+      }
+    </section>
+  }
+
+  @if (eq.uiMode() === 0) {
+    <p class="hint">The equalizer is off. Choose a mode above to adjust bands or presets.</p>
+  }
+}

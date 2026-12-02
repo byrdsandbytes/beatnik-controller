@@ -82,8 +82,11 @@ export class LouderEsp32EqService implements OnDestroy {
     this.subscriptions.unsubscribe();
   }
 
-  /** Changes the target device and loads its settings. Accepts "1.2.3.4", "host.local" or "http://1.2.3.4/". */
-  setDeviceIp(ip: string): void {
+  /**
+   * Changes the target device. Accepts "1.2.3.4", "host.local" or "http://1.2.3.4/".
+   * Loads its DSP flows unless `load` is false (e.g. when another tab needs the device first).
+   */
+  setDeviceIp(ip: string, load = true): void {
     const host = this.stripProtocol(ip);
     if (!host) {
       this.error.set('Please enter the IP address or hostname of the device.');
@@ -92,7 +95,10 @@ export class LouderEsp32EqService implements OnDestroy {
     this.deviceIp.set(host);
     this.settings.set(null);
     this.pendingParameters.clear();
-    this.loadSettings().subscribe({ error: () => { /* surfaced via error() */ } });
+    this.error.set(null);
+    if (load) {
+      this.loadSettings().subscribe({ error: () => { /* surfaced via error() */ } });
+    }
   }
 
   loadSettings(): Observable<EqSettings> {
