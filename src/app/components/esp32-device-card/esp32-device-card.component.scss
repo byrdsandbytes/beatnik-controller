@@ -1,28 +1,25 @@
-.connect-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
+@use 'src/theme/dsp-console' as console;
 
-  .ip-input {
-    flex: 1;
-  }
+:host {
+  display: block;
+  @include console.dsp-console;
 }
 
-.status-row {
-  display: flex;
+.status {
+  display: inline-flex;
   align-items: center;
-  margin-top: 12px;
-  min-height: 24px;
+  gap: 6px;
 
-  .native-ui-link {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.9em;
+  ion-icon {
+    font-size: 0.6rem;
+  }
+
+  ion-spinner {
+    width: 20px;
+    height: 20px;
   }
 }
 
 .error {
-  margin-top: 8px;
+  overflow-wrap: anywhere;
 }

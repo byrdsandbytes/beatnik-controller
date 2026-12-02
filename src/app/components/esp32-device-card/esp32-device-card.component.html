@@ -1,35 +1,38 @@
-<ion-card class="device-card">
-  <ion-card-header>
-    <ion-card-subtitle>Louder-ESP32 · TAS5805M</ion-card-subtitle>
-    <ion-card-title>Device</ion-card-title>
-  </ion-card-header>
-  <ion-card-content>
-    <div class="connect-row">
-      <ion-input class="ip-input" label="Address" labelPlacement="stacked" placeholder="192.168.1.72"
-        inputmode="url" autocapitalize="off" [(ngModel)]="ipInput" (keyup.enter)="submit()"></ion-input>
-      <ion-button color="primary" (click)="submit()" [disabled]="loading()" aria-label="Connect">
-        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
-      </ion-button>
-    </div>
-
-    <div class="status-row">
+<ion-list-header color="primary">
+  <ion-label>Louder-ESP32</ion-label>
+  <ion-button class="console-button" fill="clear" size="small" [href]="device.nativeDspUiUrl()" target="_blank"
+    rel="noopener">
+    Web UI
+    <ion-icon slot="end" name="open-outline"></ion-icon>
+  </ion-button>
+</ion-list-header>
+<ion-card color="primary" class="ion-no-margin">
+  <ion-item color="primary" lines="none">
+    <ion-input label="Address" labelPlacement="stacked" placeholder="192.168.1.72" inputmode="url" autocapitalize="off"
+      [(ngModel)]="ipInput" (keyup.enter)="submit()"></ion-input>
+    <ion-button slot="end" class="console-button" fill="outline" size="small" (click)="submit()" [disabled]="loading()"
+      aria-label="Connect">
+      <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+    </ion-button>
+  </ion-item>
+  <ion-item color="primary" lines="none">
+    <ion-label>TAS5805M</ion-label>
+    <ion-note slot="end" color="light" class="status">
       @if (loading()) {
-        <ion-badge color="medium">Loading…</ion-badge>
+        <ion-spinner name="dots"></ion-spinner>
       } @else if (saving()) {
-        <ion-badge color="warning">Saving…</ion-badge>
+        Saving…
       } @else if (connected() && !error()) {
-        <ion-badge color="success">Connected</ion-badge>
+        <ion-icon name="ellipse" color="success"></ion-icon> Connected
+      } @else {
+        <ion-icon name="ellipse" color="medium"></ion-icon> Not connected
       }
-      <a class="native-ui-link" [href]="device.nativeDspUiUrl()" target="_blank" rel="noopener">
-        Device Web UI
-        <ion-icon name="open-outline"></ion-icon>
-      </a>
-    </div>
-
-    @if (error(); as message) {
-      <ion-text color="danger">
-        <p class="error">{{ message }}</p>
-      </ion-text>
-    }
-  </ion-card-content>
+    </ion-note>
+  </ion-item>
+  @if (error(); as message) {
+    <ion-item color="primary" lines="none">
+      <ion-icon slot="start" name="warning-outline" color="warning"></ion-icon>
+      <ion-label class="ion-text-wrap error">{{ message }}</ion-label>
+    </ion-item>
+  }
 </ion-card>

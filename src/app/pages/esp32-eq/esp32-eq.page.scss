@@ -1,4 +1,13 @@
-.tabs {
-  margin: 0 16px 8px;
-  width: auto;
+@use 'src/theme/dsp-console' as console;
+
+:host {
+  @include console.dsp-console;
+}
+
+.container {
+  padding: 0 16px;
+}
+
+.bottom-space {
+  height: 48px;
 }

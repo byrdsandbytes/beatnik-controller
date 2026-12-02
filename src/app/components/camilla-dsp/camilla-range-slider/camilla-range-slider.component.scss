@@ -28,7 +28,7 @@
 
   &::part(knob) {
     border-radius: 50%;
-    background: var(--ion-color-light);
+    background: var(--ion-color-primary-contrast);
     border: 0;
     box-shadow: none;
   }
@@ -54,7 +54,7 @@
   &.zero {
     width: 2px;
     height: 10px;
-    background: var(--ion-color-light);
+    background: var(--ion-color-primary-contrast);
   }
 }
 
@@ -71,6 +71,6 @@
 
 .zero .mark-label {
   top: 12px;
-  color: var(--ion-color-light);
+  color: var(--ion-color-primary-contrast);
   font-weight: 600;
 }

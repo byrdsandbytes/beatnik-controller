@@ -28,7 +28,7 @@ import {
   isGroupVisible,
   normalizeParamValue,
 } from '../model/louder-esp32-equalizer.model';
-import { ESP32_EQ_TIMEOUT_MS, LouderEsp32EqService } from './louder-esp32-eq.service';
+import { ESP32_EQ_DEBOUNCE_MS, ESP32_EQ_TIMEOUT_MS, LouderEsp32EqService } from './louder-esp32-eq.service';
 
 /**
  * 15-band EQ of a Louder-ESP32. Device address comes from LouderEsp32EqService (shared with the DSP flow tab).
@@ -56,6 +56,7 @@ export class LouderEsp32EqualizerService implements OnDestroy {
   readonly error = signal<string | null>(null);
 
   private readonly pendingWrites = signal(0);
+  private readonly debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly queue$ = new Subject<Observable<unknown>>();
   private readonly subscriptions = new Subscription();
 
@@ -66,6 +67,7 @@ export class LouderEsp32EqualizerService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.debounceTimers.forEach(timer => clearTimeout(timer));
     this.subscriptions.unsubscribe();
   }
 
@@ -114,6 +116,8 @@ export class LouderEsp32EqualizerService implements OnDestroy {
 
   /** Clears loaded data (e.g. when switching to another device). */
   reset(): void {
+    this.debounceTimers.forEach(timer => clearTimeout(timer));
+    this.debounceTimers.clear();
     this.schema.set(null);
     this.settings.set(null);
     this.values.set({});
@@ -139,6 +143,22 @@ export class LouderEsp32EqualizerService implements OnDestroy {
     if (param.key === EQ_UI_MODE_KEY) {
       this.reload();
     }
+  }
+
+  /**
+   * For controls that report every step while dragging (rotary knob): shows the value at once and writes
+   * it once the control has been still for ESP32_EQ_DEBOUNCE_MS.
+   */
+  setValueDebounced(param: EqSchemaParam, value: number): void {
+    this.previewValue(param, value);
+    clearTimeout(this.debounceTimers.get(param.key));
+    this.debounceTimers.set(param.key, setTimeout(() => {
+      this.debounceTimers.delete(param.key);
+      const latest = this.values()[param.key];
+      if (typeof latest === 'number') {
+        this.commitValue(param, latest);
+      }
+    }, ESP32_EQ_DEBOUNCE_MS));
   }
 
   /** Resets every non-default parameter of a group (e.g. flatten all bands), one write each. */

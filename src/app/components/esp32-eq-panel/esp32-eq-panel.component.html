@@ -1,65 +1,101 @@
 @if (eq.settings(); as settings) {
   <!-- Flow selector -->
-  <ion-list class="flows">
-    <ion-list-header>
-      <ion-label>DSP Flow</ion-label>
-    </ion-list-header>
+  <ion-list-header color="primary">
+    <ion-label>DSP Flow</ion-label>
+  </ion-list-header>
+  <ion-card color="primary" class="ion-no-margin">
     <ion-radio-group [value]="settings.active_flow" (ionChange)="onFlowChange($event.detail.value)">
-      @for (flow of settings.flows; track flow.enum_value) {
-        <ion-item>
+      @for (flow of settings.flows; track flow.enum_value; let last = $last) {
+        <ion-item color="primary" [lines]="last ? 'none' : 'inset'">
           <ion-radio [value]="flow.enum_value" justify="space-between">
             <ion-label class="ion-text-wrap">
-              <h2>{{ flow.name }}</h2>
+              <h3>{{ flow.name }}</h3>
               <p>{{ flow.description }}</p>
             </ion-label>
           </ion-radio>
         </ion-item>
       }
     </ion-radio-group>
-  </ion-list>
+  </ion-card>
+
+  <div class="section-gap"></div>
 
   <!-- Parameters of the active flow -->
   @if (eq.activeFlow(); as flow) {
-    <ion-list class="parameters">
-      <ion-list-header>
-        <ion-label>{{ flow.name }}</ion-label>
-        @if (flow.parameters.length > 0) {
-          <ion-button fill="clear" size="small" (click)="resetFlow(flow.enum_value)">Reset Flow Defaults</ion-button>
-        }
-      </ion-list-header>
-
-      @if (flow.parameters.length === 0) {
-        <ion-item lines="none">
-          <ion-label class="ion-text-wrap">
-            <p>Direct pass-through active — no DSP filters applied.</p>
-          </ion-label>
-        </ion-item>
-      } @else {
-        @for (param of flow.parameters; track param.key) {
-          <ion-item lines="full" class="parameter">
-            <div class="parameter-body">
-              <div class="parameter-header">
-                <span class="parameter-name">{{ param.name }}</span>
-                <span class="parameter-value">{{ formatValue(param) }}</span>
-                <ion-button fill="clear" size="small" class="reset-param" [disabled]="isDefault(param)"
-                  (click)="resetParameter(flow.enum_value, param)" [attr.aria-label]="'Reset ' + param.name">
-                  <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
-                </ion-button>
-              </div>
-              <ion-range [min]="param.min" [max]="param.max" [step]="param.step" [value]="param.current"
-                [attr.aria-label]="param.name" (ionInput)="onParameterInput(flow.enum_value, param, $event)"
-                (dblclick)="resetParameter(flow.enum_value, param)">
-                <ion-label slot="start" class="range-limit">{{ param.min }}</ion-label>
-                <ion-label slot="end" class="range-limit">{{ param.max }}</ion-label>
-              </ion-range>
-            </div>
-          </ion-item>
-        }
+    <ion-list-header color="primary">
+      <ion-label>{{ flow.name }}</ion-label>
+      @if (flow.parameters.length > 0) {
+        <ion-button class="console-button" fill="clear" size="small" (click)="resetFlow(flow.enum_value)">Reset</ion-button>
       }
-    </ion-list>
+    </ion-list-header>
+
+    @if (flow.parameters.length === 0) {
+      <ion-card color="primary" class="ion-no-margin">
+        <ion-item color="primary" lines="none">
+          <ion-label class="ion-text-wrap">Direct pass-through active — no DSP filters applied.</ion-label>
+        </ion-item>
+      </ion-card>
+    } @else {
+      <ion-toolbar class="console-toolbar" color="primary">
+        <ion-segment slot="start" class="console-segment" [value]="controls.style()"
+          (ionChange)="controls.setStyle($event.detail.value)">
+          <ion-segment-button value="lines">
+            <ion-label>Lines</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="rotary">
+            <ion-label>Rotary</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      </ion-toolbar>
+
+      <ion-card color="primary" class="ion-no-margin">
+        @if (controls.style() === 'rotary') {
+          <div class="row g-2 ion-padding">
+            @for (param of flow.parameters; track param.key) {
+              <div class="col-6">
+                <app-rotary-knob [label]="param.name" [unit]="param.unit" [min]="param.min" [max]="param.max"
+                  [step]="param.step" digits="1.0-0" [ngModel]="param.current"
+                  (ngModelChange)="setParameter(flow.enum_value, param, $event)"
+                  (dblclick)="resetParameter(flow.enum_value, param)"></app-rotary-knob>
+              </div>
+            }
+          </div>
+        } @else {
+          @for (param of flow.parameters; track param.key) {
+            <ion-item color="primary" lines="none">
+              <ion-label>{{ param.name }}</ion-label>
+              <ion-note slot="end" color="light">{{ formatValue(param) }}</ion-note>
+              <ion-button slot="end" class="console-button reset-param" fill="clear" size="small"
+                [disabled]="isDefault(param)" (click)="resetParameter(flow.enum_value, param)"
+                [attr.aria-label]="'Reset ' + param.name">
+                <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+              </ion-button>
+            </ion-item>
+            <ion-item color="primary">
+              @if (useFader(param)) {
+                <app-camilla-range-slider [min]="param.min" [max]="param.max" [step]="param.step"
+                  [ngModel]="param.current" (ngModelChange)="setParameter(flow.enum_value, param, $event)"
+                  (dblclick)="resetParameter(flow.enum_value, param)"></app-camilla-range-slider>
+              } @else {
+                <ion-range class="console-range" [ticks]="false" [min]="param.min" [max]="param.max"
+                  [step]="param.step" [value]="param.current" [attr.aria-label]="param.name"
+                  (ionInput)="onParameterInput(flow.enum_value, param, $event)"
+                  (dblclick)="resetParameter(flow.enum_value, param)">
+                  <ion-label slot="start" class="range-limit">{{ param.min }}</ion-label>
+                  <ion-label slot="end" class="range-limit">{{ param.max }}</ion-label>
+                </ion-range>
+              }
+            </ion-item>
+          }
+        }
+      </ion-card>
+    }
   } @else {
-    <ion-text color="warning">
-      <p class="ion-padding">Active flow {{ settings.active_flow }} is not in the device's flow list.</p>
-    </ion-text>
+    <ion-card color="primary" class="ion-no-margin">
+      <ion-item color="primary" lines="none">
+        <ion-icon slot="start" name="warning-outline" color="warning"></ion-icon>
+        <ion-label class="ion-text-wrap">Active flow {{ settings.active_flow }} is not in the device's flow list.</ion-label>
+      </ion-item>
+    </ion-card>
   }
 }

@@ -1,27 +1,40 @@
 import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 import { DspParameter } from 'src/app/model/louder-esp32-eq.model';
+import { ControlStyleService } from 'src/app/services/control-style.service';
 import { LouderEsp32EqService } from 'src/app/services/louder-esp32-eq.service';
+import { CamillaRangeSliderModule } from '../camilla-dsp/camilla-range-slider/camilla-range-slider-module';
+import { RotaryKnobModule } from '../camilla-dsp/rotary-knob/rotary-knob.module';
+
+/** Faders show one tick per step; beyond this many steps (e.g. Hz ranges) a plain slider is used. */
+const MAX_FADER_STEPS = 60;
 
 /**
- * DSP flow selector and dynamic parameter sliders for a Louder-ESP32 (device header: Esp32DeviceCardComponent).
- * All state lives in LouderEsp32EqService; this component only renders it.
+ * DSP flow selector and parameter controls for a Louder-ESP32, styled like the CamillaDSP panel
+ * (device header: Esp32DeviceCardComponent).
  */
 @Component({
   selector: 'app-esp32-eq-panel',
   standalone: true,
-  imports: [IonicModule],
+  imports: [IonicModule, FormsModule, CamillaRangeSliderModule, RotaryKnobModule],
   templateUrl: './esp32-eq-panel.component.html',
   styleUrls: ['./esp32-eq-panel.component.scss'],
 })
 export class Esp32EqPanelComponent {
   readonly eq = inject(LouderEsp32EqService);
+  readonly controls = inject(ControlStyleService);
 
   onFlowChange(value: unknown): void {
     const enumValue = Number(value);
     if (Number.isFinite(enumValue)) {
       this.eq.selectFlow(enumValue);
     }
+  }
+
+  /** From the fader / knob (writes are debounced in the service). */
+  setParameter(flowEnumValue: number, param: DspParameter, value: number): void {
+    this.eq.updateParameter(flowEnumValue, param.key, Number(value));
   }
 
   onParameterInput(flowEnumValue: number, param: DspParameter, event: Event): void {
@@ -37,6 +50,10 @@ export class Esp32EqPanelComponent {
 
   resetFlow(flowEnumValue: number): void {
     this.eq.resetFlowToDefaults(flowEnumValue);
+  }
+
+  useFader(param: DspParameter): boolean {
+    return param.step > 0 && (param.max - param.min) / param.step <= MAX_FADER_STEPS;
   }
 
   formatValue(param: DspParameter): string {

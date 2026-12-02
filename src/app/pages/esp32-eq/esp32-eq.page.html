@@ -18,19 +18,26 @@
     <app-esp32-device-card [loading]="loading()" [saving]="saving()" [connected]="connected()" [error]="error()"
       (connect)="connect($event)"></app-esp32-device-card>
 
-    <ion-segment class="tabs" [value]="tab()" (ionChange)="onTabChange($event.detail.value)">
-      <ion-segment-button value="dsp">
-        <ion-label>DSP Flow</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="eq">
-        <ion-label>Equalizer</ion-label>
-      </ion-segment-button>
-    </ion-segment>
+    <div class="section-gap"></div>
+
+    <ion-toolbar class="console-toolbar" color="primary">
+      <ion-segment slot="start" class="console-segment" [value]="tab()" (ionChange)="onTabChange($event.detail.value)">
+        <ion-segment-button value="dsp">
+          <ion-label>DSP Flow</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="eq">
+          <ion-label>Equalizer</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+
+    <div class="section-gap"></div>
 
     @if (tab() === 'dsp') {
       <app-esp32-eq-panel></app-esp32-eq-panel>
     } @else {
       <app-esp32-equalizer-panel></app-esp32-equalizer-panel>
     }
+    <div class="bottom-space"></div>
   </div>
 </ion-content>
