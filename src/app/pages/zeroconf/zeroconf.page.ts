@@ -5,6 +5,7 @@ import { AlertController } from '@ionic/angular';
 import { mDNS, MdnsDiscoverResult, MdnsService } from '@byrds/capacitor-mdns';
 import { PluginListenerHandle } from '@capacitor/core';
 import { CapMdnsService } from 'src/app/services/cap-mdns.service';
+import { HouseholdService } from 'src/app/services/household.service';
 
 @Component({
   selector: 'app-zeroconf',
@@ -25,7 +26,8 @@ export class ZeroconfPage implements OnInit, OnDestroy {
   constructor(
     private alertController: AlertController,
     private capMdnsService: CapMdnsService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private householdService: HouseholdService
   ) {}
 
   async ngOnInit(): Promise<void> {}
@@ -172,10 +174,7 @@ export class ZeroconfPage implements OnInit, OnDestroy {
 
   private async saveServerUrl(service: MdnsService): Promise<void> {
     const url = service.hosts?.[0] || '';
-    await Preferences.set({
-      key: UserPreference.SERVER_URL,
-      value: url,
-    });
+    await this.householdService.setActiveServerUrl(url);
     console.log('Server URL set to:', url); 
   }
 }

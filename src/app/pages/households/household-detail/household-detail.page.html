@@ -1,0 +1,55 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/households"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ isNew ? 'New Household' : (name || 'Household') }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button [strong]="true" [disabled]="!canSave" (click)="save()">Save</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="container" *ngIf="loaded; else notFound">
+    <ion-list>
+      <ion-item>
+        <ion-input labelPlacement="floating" label="Name" type="text" placeholder="e.g. Home, Office"
+          [(ngModel)]="name"></ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-input labelPlacement="floating" label="Server" type="text" placeholder="IP or hostname of the Snapcast server"
+          inputmode="url" autocapitalize="off" [(ngModel)]="serverUrl"></ion-input>
+      </ion-item>
+    </ion-list>
+
+    <ng-container *ngIf="!isNew">
+      <ion-item lines="none" *ngIf="isActive">
+        <ion-icon slot="start" name="home" color="success"></ion-icon>
+        <ion-label>This is the active household</ion-label>
+      </ion-item>
+
+      <ion-button *ngIf="!isActive" expand="block" class="ion-margin" (click)="switchTo()">
+        <ion-icon slot="start" name="swap-horizontal-outline"></ion-icon>
+        Switch to this household
+      </ion-button>
+      <ion-button *ngIf="isActive" expand="block" fill="outline" class="ion-margin" (click)="reconnect()">
+        <ion-icon slot="start" name="refresh-outline"></ion-icon>
+        Reconnect
+      </ion-button>
+
+      <ion-button expand="block" fill="clear" color="danger" class="ion-margin" [disabled]="!canDelete"
+        (click)="confirmDelete()">
+        <ion-icon slot="start" name="trash-outline"></ion-icon>
+        Delete household
+      </ion-button>
+      <ion-note *ngIf="!canDelete" class="ion-padding-horizontal hint">The last household can't be deleted.</ion-note>
+    </ng-container>
+  </div>
+
+  <ng-template #notFound>
+    <ion-text color="medium" class="ion-padding">
+      <p class="ion-padding">Household not found.</p>
+    </ion-text>
+  </ng-template>
+</ion-content>

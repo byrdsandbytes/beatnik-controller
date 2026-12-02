@@ -2,6 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import packageJson from '../../../../package.json';
 import { SnapcastService } from 'src/app/services/snapcast.service';
 import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
+import { Household } from 'src/app/model/household.model';
+import { HouseholdService } from 'src/app/services/household.service';
 
 @Component({
   selector: 'app-menu',
@@ -12,13 +15,18 @@ import { Router } from '@angular/router';
 export class MenuPage implements OnInit {
 
   version: string = '0.0.0';
+  activeHousehold$: Observable<Household | null>;
 
   constructor(
     private snapcastService: SnapcastService,
-    private router: Router
-  ) { }
+    private router: Router,
+    private householdService: HouseholdService,
+  ) {
+    this.activeHousehold$ = this.householdService.activeHousehold$;
+  }
 
   ngOnInit() {
+    this.householdService.ensureLoaded();
        this.version = packageJson.version;
 
   }

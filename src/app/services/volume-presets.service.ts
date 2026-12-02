@@ -3,6 +3,7 @@ import { firstValueFrom, lastValueFrom } from 'rxjs';
 import { SnapcastService } from './snapcast.service';
 import { Preferences } from '@capacitor/preferences';
 import { UserPreference } from '../enum/user-preference.enum';
+import { HouseholdService } from './household.service';
 import { VolumePreset } from '../model/volume-presets.model';
 
 @Injectable({
@@ -10,7 +11,15 @@ import { VolumePreset } from '../model/volume-presets.model';
 })
 export class VolumePresetsService {
 
-  constructor(private snapcastService: SnapcastService) { }
+  constructor(
+    private snapcastService: SnapcastService,
+    private householdService: HouseholdService,
+  ) { }
+
+  /** Presets reference server-specific IDs, so they are stored per household. */
+  private storageKey(): Promise<string> {
+    return this.householdService.scopedKey(UserPreference.VOLUME_PRESETS);
+  }
 
   async capturePreset(): Promise<VolumePreset | null> {
     const currentState = await firstValueFrom(this.snapcastService.getServerStatus());
@@ -29,7 +38,7 @@ export class VolumePresetsService {
 
   async loadPresetsFromPreferences(): Promise<VolumePreset[]> {
     try {
-      const result = await Preferences.get({ key: UserPreference.VOLUME_PRESETS });
+      const result = await Preferences.get({ key: await this.storageKey() });
       if (result.value) {
         let presets = JSON.parse(result.value);
         let presetArray = Array.isArray(presets) ? presets : [presets];
@@ -45,7 +54,7 @@ export class VolumePresetsService {
 
         if (needsMigration) {
           await Preferences.set({
-            key: UserPreference.VOLUME_PRESETS,
+            key: await this.storageKey(),
             value: JSON.stringify(migratedArray)
           });
         }
@@ -70,7 +79,7 @@ export class VolumePresetsService {
 
     try {
       await Preferences.set({
-        key: UserPreference.VOLUME_PRESETS,
+        key: await this.storageKey(),
         value: JSON.stringify(existingPresets)
       });
       return existingPresets;
@@ -115,7 +124,7 @@ export class VolumePresetsService {
     existingPresets = existingPresets.filter((p: VolumePreset) => p.id !== preset.id);
     try {
       await Preferences.set({
-        key: UserPreference.VOLUME_PRESETS,
+        key: await this.storageKey(),
         value: JSON.stringify(existingPresets)
       });
       return existingPresets;

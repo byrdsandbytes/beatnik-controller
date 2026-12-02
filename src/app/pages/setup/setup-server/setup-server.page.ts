@@ -13,6 +13,7 @@ import { Preferences } from '@capacitor/preferences';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { MdnsDiscoverResult, MdnsService } from '@byrds/capacitor-mdns';
 import { CapMdnsService } from 'src/app/services/cap-mdns.service';
+import { HouseholdService } from 'src/app/services/household.service';
 
 
 @Component({
@@ -64,7 +65,8 @@ export class SetupServerPage implements OnInit {
     private alertController: AlertController,
     private router: Router,
     private loadingController: LoadingController,
-    private capMdnsService: CapMdnsService
+    private capMdnsService: CapMdnsService,
+    private householdService: HouseholdService
   ) {
     // this.services$ = this.zeroconf.services$;
   }
@@ -237,10 +239,7 @@ export class SetupServerPage implements OnInit {
   }
 
   setServerUrl() {
-    Preferences.set({
-      key: UserPreference.SERVER_URL,
-      value: this.ip || '',
-    }).then(() => {
+    this.householdService.setActiveServerUrl(this.ip || '').then(() => {
       console.log('Server URL set to:', this.ip);
     });
   }

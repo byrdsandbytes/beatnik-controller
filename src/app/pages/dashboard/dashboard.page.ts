@@ -1,5 +1,5 @@
 import { Component, HostListener, OnInit } from '@angular/core';
-import { AlertController, ModalController, Platform, RefresherCustomEvent } from '@ionic/angular';
+import { ActionSheetButton, ActionSheetController, AlertController, ModalController, NavController, Platform, RefresherCustomEvent } from '@ionic/angular';
 import { first, firstValueFrom, interval, Observable } from 'rxjs';
 import { Client, Group, ServerDetail, SnapCastServerStatusResponse, Stream } from 'src/app/model/snapcast.model';
 import { SnapcastService } from 'src/app/services/snapcast.service';
@@ -11,6 +11,8 @@ import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { Speaker } from 'src/app/model/speaker.model';
 import { HttpClient } from '@angular/common/http';
 import { CapMdnsService } from 'src/app/services/cap-mdns.service';
+import { HouseholdService } from 'src/app/services/household.service';
+import { Household } from 'src/app/model/household.model';
 
 @Component({
   selector: 'app-dashboard',
@@ -52,6 +54,7 @@ export class DashboardPage implements OnInit {
   };
 
   displayState?: Observable<SnapCastServerStatusResponse | null>;
+  activeHousehold$: Observable<Household | null>;
 
   today: Date = new Date();
   isLoading: boolean = true;
@@ -82,9 +85,13 @@ export class DashboardPage implements OnInit {
     private http: HttpClient,
     private capMdnsService: CapMdnsService,
     private alertController: AlertController,
-    private platform: Platform
+    private platform: Platform,
+    private householdService: HouseholdService,
+    private actionSheetController: ActionSheetController,
+    private navController: NavController,
 
   ) {
+    this.activeHousehold$ = this.householdService.activeHousehold$;
   }
 
   async ionViewDidEnter() {
@@ -154,6 +161,48 @@ export class DashboardPage implements OnInit {
     } catch (error) {
       console.error('Error connecting to Snapcast server:', error);
     }
+  }
+
+  /** Opened by tapping the dashboard title: switch between households. */
+  async openHouseholdSwitcher(): Promise<void> {
+    await this.householdService.ensureLoaded();
+    const [households, active] = await Promise.all([
+      firstValueFrom(this.householdService.households$),
+      this.householdService.getActiveHousehold(),
+    ]);
+
+    const householdButtons: ActionSheetButton[] = households.map(household => ({
+      text: household.name,
+      icon: household.id === active?.id ? 'checkmark' : 'home-outline',
+      cssClass: household.id === active?.id ? 'active-household' : undefined,
+      handler: () => {
+        if (household.id !== active?.id) {
+          this.switchHousehold(household.id);
+        }
+      },
+    }));
+
+    const actionSheet = await this.actionSheetController.create({
+      header: 'Switch household',
+      buttons: [
+        ...householdButtons,
+        {
+          text: 'Manage households',
+          icon: 'settings-outline',
+          handler: () => { this.navController.navigateForward('/households'); },
+        },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await actionSheet.present();
+  }
+
+  private async switchHousehold(id: string): Promise<void> {
+    await this.householdService.activate(id);
+    this.isLoading = true;
+    // connect() reads the new household's server and clears the previous server's state.
+    await this.snapcastService.connect();
+    await this.ngOnInit();
   }
 
   onSlideChange(event: any) {
@@ -329,10 +378,7 @@ export class DashboardPage implements OnInit {
               {
                 text: 'Set as Server',
                 handler: async () => {
-                  await Preferences.set({
-                    key: UserPreference.SERVER_URL,
-                    value: serverIP,
-                  });
+                  await this.householdService.setActiveServerUrl(serverIP);
                   console.log('Server URL set to:', serverIP);
                   this.ionViewWillEnter(); // Refresh the view to reflect the new server URL
 
