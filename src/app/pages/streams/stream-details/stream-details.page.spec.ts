@@ -5,7 +5,7 @@ import { firstValueFrom, of } from 'rxjs';
 import { SnapCastServerStatusResponse } from 'src/app/model/snapcast.model';
 import { MopidyService } from 'src/app/services/mopidy.service';
 import { SnapcastService } from 'src/app/services/snapcast.service';
-import { StreamDetailsPage } from './stream-details.page';
+import { rawStreamJson, StreamDetailsPage } from './stream-details.page';
 
 const STATE = {
   server: {
@@ -90,5 +90,15 @@ describe('StreamDetailsPage', () => {
     component.ngOnInit();
 
     expect(await firstValueFrom(component.view$!)).toBeNull();
+  });
+
+  it('shortens embedded cover data in the raw JSON', () => {
+    const json = rawStreamJson({
+      id: 'S', properties: { metadata: { artData: { data: 'A'.repeat(4096), extension: 'png' }, title: 'T' } },
+    } as never);
+
+    expect(json).toContain('"data": "<base64 png, 3.0 kB>"');
+    expect(json).toContain('"title": "T"');
+    expect(json).not.toContain('AAAA');
   });
 });

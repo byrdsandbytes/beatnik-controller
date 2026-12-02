@@ -213,15 +213,28 @@ ion-item p {
   overflow-wrap: anywhere;
 }
 
+// ion-accordion paints the page background (cream in light mode) – keep the card's colour instead.
+ion-accordion-group,
+ion-accordion {
+  background: transparent;
+}
+
 .raw-json {
   padding: 0 16px 16px;
 
   pre {
     margin: 0;
+    max-height: 360px;
+    overflow: auto;
+    padding: 12px;
+    border-radius: 4px;
     font-size: 0.7rem;
+    line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     color: var(--ion-color-primary-contrast);
+    background: rgba(var(--ion-color-primary-contrast-rgb), 0.06);
+    user-select: text;
   }
 }
 

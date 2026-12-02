@@ -39,6 +39,8 @@ interface StreamDetailsView {
   albumLine: string;
   rooms: RoomView[];
   details: DetailRow[];
+  /** Pretty-printed stream JSON with the embedded cover shortened. */
+  rawJson: string;
 }
 
 /** One stream: now playing, playback controls (if the source supports them), rooms and technical details. */
@@ -121,6 +123,7 @@ export class StreamDetailsPage implements OnInit {
         };
       }).sort((a, b) => Number(b.here) - Number(a.here)),
       details,
+      rawJson: rawStreamJson(stream),
     };
   }
 
@@ -185,4 +188,15 @@ export class StreamDetailsPage implements OnInit {
     });
     toast.present();
   }
+}
+
+/** The stream as JSON for the "Raw JSON" section, with base64 cover data replaced by a short note. */
+export function rawStreamJson(stream: Stream): string {
+  return JSON.stringify(stream, (key, value) => {
+    if (key === 'artData' && value && typeof value.data === 'string' && value.data.length > 64) {
+      const kb = (value.data.length * 3 / 4 / 1024).toFixed(1);
+      return { ...value, data: `<base64 ${value.extension || 'image'}, ${kb} kB>` };
+    }
+    return value;
+  }, 2);
 }
