@@ -1,3 +1,17 @@
+.stream-grid {
+  padding: 0 16px;
+}
+
+.count {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ion-color-medium);
+}
+
+section + section {
+  margin-top: 8px;
+}
+
 .bottom-padding {
   height: 80px;
 }

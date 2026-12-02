@@ -7,7 +7,7 @@ import { IonicModule } from '@ionic/angular';
 import { StreamsPageRoutingModule } from './streams-routing.module';
 
 import { StreamsPage } from './streams.page';
-import { SnapcastStreamPreviewModule } from 'src/app/components/snapcast-stream-preview/snapcast-stream-preview.module';
+import { StreamCardComponent } from 'src/app/components/stream-card/stream-card.component';
 
 @NgModule({
   imports: [
@@ -15,7 +15,7 @@ import { SnapcastStreamPreviewModule } from 'src/app/components/snapcast-stream-
     FormsModule,
     IonicModule,
     StreamsPageRoutingModule,
-    SnapcastStreamPreviewModule
+    StreamCardComponent
   ],
   declarations: [StreamsPage]
 })

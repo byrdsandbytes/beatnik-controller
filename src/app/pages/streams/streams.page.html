@@ -1,6 +1,6 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>streams</ion-title>
+    <ion-title>Streams</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -11,19 +11,44 @@
     </ion-toolbar>
   </ion-header>
 
-  <ion-list *ngIf="displayState | async as state">
+  <ng-container *ngIf="view$ | async as view; else noState">
+    <section *ngIf="view.playing.length">
+      <ion-list-header>
+        <ion-label>Playing <span class="count">{{ view.playing.length }}</span></ion-label>
+      </ion-list-header>
+      <div class="row g-2 stream-grid">
+        <div class="col-12 col-md-6 col-xl-4" *ngFor="let stream of view.playing; trackBy: trackByStream">
+          <app-stream-card [stream]="stream" [groups]="view.groups"></app-stream-card>
+        </div>
+      </div>
+    </section>
 
-    <div *ngFor="let stream of state.server.streams" [routerLink]="['/streams', stream.id]">
-      <app-snapcast-stream-preview *ngIf="stream.status != 'idle'" [stream]="stream"></app-snapcast-stream-preview>
-    </div>
-    <ion-list-header>
-      <ion-label>Inactive Streams</ion-label>
-    </ion-list-header>
-    <div *ngFor="let stream of state.server.streams" [routerLink]="['/streams', stream.id]">
-      <app-snapcast-stream-preview *ngIf="stream.status == 'idle'" [stream]="stream"></app-snapcast-stream-preview>
-    </div>
-  </ion-list>
-  <div class="bottom-padding">
-    
-  </div>
+    <section *ngIf="view.idle.length">
+      <ion-list-header>
+        <ion-label>Idle <span class="count">{{ view.idle.length }}</span></ion-label>
+      </ion-list-header>
+      <div class="row g-2 stream-grid">
+        <div class="col-12 col-md-6 col-xl-4" *ngFor="let stream of view.idle; trackBy: trackByStream">
+          <app-stream-card [stream]="stream" [groups]="view.groups"></app-stream-card>
+        </div>
+      </div>
+    </section>
+
+    <ion-item *ngIf="!view.playing.length && !view.idle.length" lines="none" color="light">
+      <ion-icon slot="start" name="musical-notes-outline" color="medium"></ion-icon>
+      <ion-label class="ion-text-wrap">
+        <h3>No streams</h3>
+        <p>The Snapcast server has no streams configured.</p>
+      </ion-label>
+    </ion-item>
+  </ng-container>
+
+  <ng-template #noState>
+    <ion-item lines="none" color="light">
+      <ion-spinner slot="start" name="dots"></ion-spinner>
+      <ion-label color="medium">Waiting for the Snapcast server…</ion-label>
+    </ion-item>
+  </ng-template>
+
+  <div class="bottom-padding"></div>
 </ion-content>

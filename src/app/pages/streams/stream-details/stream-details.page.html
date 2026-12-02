@@ -1,71 +1,168 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs"></ion-back-button>
+      <ion-back-button defaultHref="/tabs/streams"></ion-back-button>
     </ion-buttons>
-    <ion-title>stream-details</ion-title>
+    <ion-title>{{ (view$ | async)?.name || 'Stream' }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <div class="container" *ngIf="stream else noStream">
-
+  <ng-container *ngIf="view$ | async as view; else noStream">
     <ion-header collapse="condense">
       <ion-toolbar>
-        <ion-title size="large">{{stream.id}}</ion-title>
+        <ion-title size="large">{{ view.name }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
-    <div *ngIf="stream.uri.query.name === 'Hof-Bar-Radio'" class="hof-bar-container">
-      <img class="hof-bar-logo"
-        src="https://hof-bar.ch/media/pages/home/eff04a2d37-1778599198/morph-_transparent_v2.gif" 
-        alt="Placeholder Image">
-
-    </div>
-
-
-
-    <app-camilla-dsp *ngIf="serverUrl && stream.uri.query.name =='Line-In'" [url]="serverUrl" mode="linein"></app-camilla-dsp>
-
-
-    <!-- mopidy -->
-    <ng-container *ngIf="stream.uri.query.name =='Hof-Bar-Radio'">
-      <div *ngIf="{ track: currentTrack$ | async } as data">
-        <ion-card-header>
-          <ion-card-subtitle>Mopidy Player</ion-card-subtitle>
-          <ion-card-title *ngIf="data.track && data.track !== 'Idle'">{{ data.track }}</ion-card-title>
-          <ion-card-title *ngIf="!data.track || data.track === 'Idle'">Ready to Play</ion-card-title>
-        </ion-card-header>
-
-        <ion-card-content>
-          <p *ngIf="!data.track || data.track === 'Idle'">Select a stream or press play to start listening.</p>
-
-          <div class="ion-text-center ion-margin-top">
-            <!-- <ion-button fill="clear" color="dark" (click)="mopidy.previous()">
-            <ion-icon slot="icon-only" name="play-skip-back"></ion-icon>
-          </ion-button> -->
-
-            <ion-button fill="clear" color="dark" (click)="mopidy.stop()">
-              <ion-icon slot="icon-only" name="stop"></ion-icon>
-            </ion-button>
-
-            <ion-button fill="solid" color="primary" shape="round" (click)="mopidy.play()"
-              class="ion-margin-horizontal">
-              <ion-icon slot="icon-only" name="play"></ion-icon>
-            </ion-button>
-
-            <ion-button fill="outline" color="primary" shape="round" (click)="mopidy.pause()">
-              <ion-icon slot="icon-only" name="pause"></ion-icon>
-            </ion-button>
-
-            <!-- <ion-button fill="clear" color="dark" (click)="mopidy.next()">
-            <ion-icon slot="icon-only" name="play-skip-forward"></ion-icon>
-          </ion-button> -->
+    <div class="row g-0">
+      <!-- Now playing -->
+      <div class="col col-12 col-lg-5 console-col">
+        <ion-card color="primary" class="hero ion-no-margin" [class.idle]="!view.isPlaying">
+          <div class="cover-wrap">
+            <img class="cover" [src]="view.cover" (error)="onCoverError($event)"
+              [alt]="'Cover of ' + (view.stream.properties.metadata?.title || view.name)">
           </div>
-        </ion-card-content>
+
+          <div class="hero-info">
+            <div class="top-row">
+              <span class="source">
+                <ion-icon *ngIf="view.sourceIcon" [src]="view.sourceIcon" aria-hidden="true"></ion-icon>
+                {{ view.sourceLabel }}
+              </span>
+              <span class="status" [class.playing]="view.isPlaying">
+                <span *ngIf="view.isPlaying; else idleDot" class="meter" aria-hidden="true"><i></i><i></i><i></i></span>
+                <ng-template #idleDot><span class="dot" aria-hidden="true"></span></ng-template>
+                {{ view.statusLabel }}
+              </span>
+            </div>
+
+            <ng-container *ngIf="view.stream.properties.metadata?.title as title; else nothingPlaying">
+              <h1 class="title">{{ title }}</h1>
+              <p class="artist" *ngIf="view.artist">{{ view.artist }}</p>
+              <p class="album" *ngIf="view.albumLine">{{ view.albumLine }}</p>
+            </ng-container>
+            <ng-template #nothingPlaying>
+              <h1 class="title muted">Nothing playing</h1>
+            </ng-template>
+
+            <!-- Playback controls: only for sources that can be controlled through Snapcast -->
+            <div class="controls" *ngIf="view.stream.properties.canControl">
+              <ion-button class="console-button" fill="clear" [disabled]="!view.stream.properties.canGoPrevious"
+                (click)="control(view.stream, 'previous')" aria-label="Previous">
+                <ion-icon slot="icon-only" name="play-skip-back"></ion-icon>
+              </ion-button>
+              <ion-button *ngIf="view.isPlaying; else playButton" class="play-button" shape="round"
+                [disabled]="!view.stream.properties.canPause" (click)="control(view.stream, 'pause')" aria-label="Pause">
+                <ion-icon slot="icon-only" name="pause"></ion-icon>
+              </ion-button>
+              <ng-template #playButton>
+                <ion-button class="play-button" shape="round" [disabled]="!view.stream.properties.canPlay"
+                  (click)="control(view.stream, 'play')" aria-label="Play">
+                  <ion-icon slot="icon-only" name="play"></ion-icon>
+                </ion-button>
+              </ng-template>
+              <ion-button class="console-button" fill="clear" [disabled]="!view.stream.properties.canGoNext"
+                (click)="control(view.stream, 'next')" aria-label="Next">
+                <ion-icon slot="icon-only" name="play-skip-forward"></ion-icon>
+              </ion-button>
+            </div>
+          </div>
+        </ion-card>
       </div>
 
-      <div *ngIf="stream.uri.query.name == 'Hof-Bar-Radio'">
+      <div class="col col-12 col-lg-7 console-col">
+        <!-- Rooms -->
+        <ion-list-header color="primary">
+          <ion-label>Rooms</ion-label>
+        </ion-list-header>
+        <ion-card color="primary" class="ion-no-margin">
+          <ion-item *ngFor="let room of view.rooms; trackBy: trackByIndex; let last = last" color="primary"
+            [lines]="last ? 'none' : 'inset'" [class.offline]="!room.online">
+            <ion-icon slot="start" [name]="room.here ? 'volume-high' : 'volume-medium-outline'" aria-hidden="true"></ion-icon>
+            <ion-label>
+              <h3>{{ room.name }}</h3>
+              <p>
+                <ng-container *ngIf="room.here; else elsewhere">Playing this stream</ng-container>
+                <ng-template #elsewhere>On {{ room.otherStream }}</ng-template>
+                <ng-container *ngIf="!room.online"> · offline</ng-container>
+              </p>
+            </ion-label>
+            <ion-note *ngIf="room.here" slot="end">
+              <ion-icon name="checkmark" aria-label="Playing here"></ion-icon>
+            </ion-note>
+            <ion-button *ngIf="!room.here" slot="end" class="console-button" fill="outline" size="small"
+              [disabled]="switchingGroups.has(room.group.id)" (click)="playInGroup(room, view.stream)">
+              Play here
+            </ion-button>
+          </ion-item>
+          <ion-item *ngIf="!view.rooms.length" color="primary" lines="none">
+            <ion-label class="ion-text-wrap">No rooms on this server.</ion-label>
+          </ion-item>
+        </ion-card>
+
+        <!-- Details -->
+        <ion-list-header color="primary">
+          <ion-label>Details</ion-label>
+        </ion-list-header>
+        <ion-card color="primary" class="ion-no-margin">
+          <ion-item *ngFor="let row of view.details; let last = last" color="primary" [lines]="last ? 'none' : 'inset'">
+            <ion-label>{{ row.label }}</ion-label>
+            <ion-note slot="end" class="detail-value">{{ row.value }}</ion-note>
+          </ion-item>
+          <ion-accordion-group>
+            <ion-accordion [value]="view.stream.id">
+              <ion-item slot="header" color="primary" lines="none">
+                <ion-label>Raw JSON</ion-label>
+              </ion-item>
+              <div slot="content" class="raw-json">
+                <pre>{{ view.rawJson }}</pre>
+              </div>
+            </ion-accordion>
+          </ion-accordion-group>
+        </ion-card>
+      </div>
+    </div>
+
+    <!-- Source-specific extras -->
+    <div class="extras">
+      <div *ngIf="view.stream.uri.query.name === 'Hof-Bar-Radio'" class="hof-bar-container">
+        <img class="hof-bar-logo"
+          src="https://hof-bar.ch/media/pages/home/eff04a2d37-1778599198/morph-_transparent_v2.gif"
+          alt="Hof-Bar Radio">
+      </div>
+
+      <app-camilla-dsp *ngIf="serverUrl && view.stream.uri.query.name == 'Line-In'" [url]="serverUrl" mode="linein"></app-camilla-dsp>
+
+      <!-- mopidy -->
+      <ng-container *ngIf="view.stream.uri.query.name == 'Hof-Bar-Radio'">
+        <div *ngIf="{ track: currentTrack$ | async } as data">
+          <ion-card-header>
+            <ion-card-subtitle>Mopidy Player</ion-card-subtitle>
+            <ion-card-title *ngIf="data.track && data.track !== 'Idle'">{{ data.track }}</ion-card-title>
+            <ion-card-title *ngIf="!data.track || data.track === 'Idle'">Ready to Play</ion-card-title>
+          </ion-card-header>
+
+          <ion-card-content>
+            <p *ngIf="!data.track || data.track === 'Idle'">Select a stream or press play to start listening.</p>
+
+            <div class="ion-text-center ion-margin-top">
+              <ion-button fill="clear" color="dark" (click)="mopidy.stop()">
+                <ion-icon slot="icon-only" name="stop"></ion-icon>
+              </ion-button>
+
+              <ion-button fill="solid" color="primary" shape="round" (click)="mopidy.play()"
+                class="ion-margin-horizontal">
+                <ion-icon slot="icon-only" name="play"></ion-icon>
+              </ion-button>
+
+              <ion-button fill="outline" color="primary" shape="round" (click)="mopidy.pause()">
+                <ion-icon slot="icon-only" name="pause"></ion-icon>
+              </ion-button>
+            </div>
+          </ion-card-content>
+        </div>
+
         <ion-card-header>
           <ion-card-subtitle>Hof-Bar Radio</ion-card-subtitle>
         </ion-card-header>
@@ -75,36 +172,24 @@
             Initialize Hof-Bar Radio
           </ion-button>
         </ion-card-content>
-      </div>
-    </ng-container>
-    
+      </ng-container>
+    </div>
 
-    <ion-accordion-group>
-      <ion-accordion value="{{ stream.id }}">
-        <ion-item slot="header">
-          <ion-label>
-            <h2>{{ stream.id }} (JSON)</h2>
-            <p>{{ stream.uri.query.devicename }}</p>
-          </ion-label>
-        </ion-item>
-        <ion-item slot="content" lines="none" color="dark">
-          <pre>{{ stream| json }}</pre>
-        </ion-item>
-      </ion-accordion>
-    </ion-accordion-group>
-
-  </div>
-
+    <div class="bottom-padding"></div>
+  </ng-container>
 
   <ng-template #noStream>
     <ion-header collapse="condense">
       <ion-toolbar>
-        <ion-title size="large">No Stream Selected</ion-title>
+        <ion-title size="large">Stream not found</ion-title>
       </ion-toolbar>
     </ion-header>
-    <div class="no-stream-message ion-margin">
-      <p>Please select a stream to view its details.</p>
-    </div>
+    <ion-item lines="none" color="light">
+      <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>
+      <ion-label class="ion-text-wrap">
+        <h3>No stream "{{ streamId }}"</h3>
+        <p>The Snapcast server has no stream with this ID, or the connection is still being set up.</p>
+      </ion-label>
+    </ion-item>
   </ng-template>
-
 </ion-content>

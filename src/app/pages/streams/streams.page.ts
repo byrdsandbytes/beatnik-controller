@@ -1,10 +1,15 @@
 import { Component, OnInit } from '@angular/core';
-import { Observable } from 'rxjs';
-import { SnapcastWebsocketNotification } from 'src/app/model/snapcast-websocket-notification.model';
-import { SnapCastServerStatusResponse } from 'src/app/model/snapcast.model';
-import { CoverDataService } from 'src/app/services/cover-data.service';
+import { map, Observable } from 'rxjs';
+import { Group, Stream } from 'src/app/model/snapcast.model';
 import { SnapcastService } from 'src/app/services/snapcast.service';
 
+interface StreamsView {
+  playing: Stream[];
+  idle: Stream[];
+  groups: Group[];
+}
+
+/** All Snapcast streams with their state, cover and the rooms playing them. Playing streams first. */
 @Component({
   selector: 'app-streams',
   templateUrl: './streams.page.html',
@@ -12,23 +17,27 @@ import { SnapcastService } from 'src/app/services/snapcast.service';
   standalone: false,
 })
 export class StreamsPage implements OnInit {
-  displayState?: Observable<SnapCastServerStatusResponse | null>;
+  view$?: Observable<StreamsView | null>;
 
-  constructor(
-    private readonly snapcastService: SnapcastService,
-    private readonly coverDateService: CoverDataService
-  ) { }
+  constructor(private readonly snapcastService: SnapcastService) { }
 
   ngOnInit() {
-    this.displayState = this.snapcastService.state$
+    this.view$ = this.snapcastService.state$.pipe(
+      map(state => {
+        if (!state?.server) {
+          return null;
+        }
+        const streams = state.server.streams ?? [];
+        return {
+          playing: streams.filter(stream => stream.status === 'playing'),
+          idle: streams.filter(stream => stream.status !== 'playing'),
+          groups: state.server.groups ?? [],
+        };
+      })
+    );
   }
 
-  convertBase64ToImage(base64String: string, format: string): string {
-    return this.coverDateService.convertCoverDataBase64(base64String, format);
+  trackByStream(index: number, stream: Stream): string {
+    return stream.id;
   }
-
-  onCoverImageError(event: Event): void {
-    this.coverDateService.onCoverImageError(event);
-  }
-
 }
