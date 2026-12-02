@@ -54,21 +54,24 @@ export class DemoCamillaBackend {
     }
   }
 
-  /** Music-like levels in dBFS: a 120 bpm kick on a slowly swelling bed, slight left/right sway. */
+  /**
+   * Music-like levels in dBFS, like a real device with normal music: RMS around -26…-31 dB,
+   * peaks ~9 dB above, a gentle swell, a light 120 bpm pulse and a slight left/right sway.
+   */
   levels(now = Date.now()): SignalLevels {
     const t = (now - this.start) / 1000;
-    const kick = Math.exp(-((t * 2) % 1) * 9);
-    const swell = 0.5 + 0.5 * Math.sin(t * 0.25);
-    const base = -34 + swell * 14 + kick * 16 + this.volume * 0.4;
-    const sway = Math.sin(t * 0.6) * 3;
+    const pulse = Math.exp(-((t * 2) % 1) * 9);
+    const swell = 2.5 * Math.sin(t * Math.PI * 0.5) + 0.8 * Math.sin(t * Math.PI * 4.2);
+    const base = -28.5 + swell + pulse * 1.5 + this.volume * 0.4 + 2.4;
+    const sway = Math.sin(t * 0.6) * 0.5;
     const left = base + sway;
     const right = base - sway;
     const round = (v: number) => Math.round(Math.min(0, v) * 10) / 10;
     return {
-      capture_rms: [round(left + 2), round(right + 2)],
+      capture_rms: [round(left - 1), round(right - 1)],
       capture_peak: [round(left + 8), round(right + 8)],
       playback_rms: [round(left), round(right)],
-      playback_peak: [round(left + 6 + kick * 6), round(right + 6 + kick * 6)],
+      playback_peak: [round(left + 9 + pulse * 3), round(right + 9 + pulse * 3)],
     };
   }
 }

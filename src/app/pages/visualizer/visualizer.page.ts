@@ -12,21 +12,21 @@ import { levelsToSample, VISUALIZER_SCENES, VisualizerEngine, VisualizerScene } 
 export type VisualizerMode = VisualizerScene | 'auto';
 
 export const VISUALIZER_MODES: { value: VisualizerMode; label: string }[] = [
-  { value: 'tunnel', label: 'Tunnel' },
-  { value: 'kaleido', label: 'Kaleido' },
-  { value: 'bloom', label: 'Bloom' },
+  { value: 'lava', label: 'Lava' },
+  { value: 'flower', label: 'Flower' },
+  { value: 'waves', label: 'Waves' },
   { value: 'auto', label: 'Auto' },
 ];
 
 /** How long a scene stays in "Auto" mode. */
-export const AUTO_SCENE_MS = 40_000;
+export const AUTO_SCENE_MS = 60_000;
 /** Level polling interval (CamillaDSP has no push). */
 const LEVEL_INTERVAL_MS = 40;
 const CONTROLS_TIMEOUT_MS = 3500;
 
 /**
  * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234`.
- * Scenes: Tunnel, Kaleido, Bloom, or Auto (cycles). The choice is saved in the user preferences.
+ * Scenes: Lava, Flower, Waves, or Auto (slow crossfading cycle). The choice is saved in the user preferences.
  */
 @Component({
   selector: 'app-visualizer',
@@ -40,7 +40,7 @@ export class VisualizerPage implements OnDestroy {
   readonly url = this.route.snapshot.queryParamMap.get('url') || 'ws://beatnik-server.local:1234';
   readonly modes = VISUALIZER_MODES;
   readonly mode = signal<VisualizerMode>('auto');
-  readonly scene = signal<VisualizerScene>('tunnel');
+  readonly scene = signal<VisualizerScene>('lava');
   readonly connection = signal<ConnectionStatus>('Disconnected');
   readonly controlsVisible = signal(true);
 

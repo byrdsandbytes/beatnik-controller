@@ -1,23 +1,72 @@
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
 
 /**
- * Psychedelic, level-driven visuals on a 2D canvas.
+ * Calm, level-driven visuals in the Beatnik style: a 60s/70s poster palette on the app's charcoal,
+ * slow organic motion, film grain and a vignette.
  *
- * CamillaDSP only reports RMS / peak per channel (no spectrum), so the visuals are driven by
- * loudness (size, speed, colour), the left/right balance (rotation) and transients (expanding rings),
- * animated with feedback trails: every frame redraws the previous one slightly zoomed and rotated.
+ * CamillaDSP only reports RMS / peak per channel (no spectrum), so the music drives size and flow
+ * (loudness, per channel) plus a soft ripple on clear beats. Everything is deliberately slow: levels are
+ * smoothed (gentle rise, slow fall), scenes crossfade, and there are no flashes.
  *
- * Photosensitivity: no full-screen flashes; transient rings are rate-limited to below 3 per second.
+ * Levels are adaptive: real music sits around -30 dBFS and moves only a few dB, which would barely
+ * show on a fixed scale. AdaptiveLevel learns the current "normal" loudness and spread over a few
+ * seconds and maps the music's own ups and downs onto the full 0…1 range (plus some absolute loudness,
+ * so quiet music stays calmer than loud music and silence stays still).
  */
 
-export type VisualizerScene = 'tunnel' | 'kaleido' | 'bloom';
-export const VISUALIZER_SCENES: VisualizerScene[] = ['tunnel', 'kaleido', 'bloom'];
+export type VisualizerScene = 'lava' | 'flower' | 'waves';
+export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'flower', 'waves'];
 
-/** Loudness of one update, 0 (silence) … 1 (0 dBFS). */
+/** Beatnik / hippie poster palette (on charcoal). */
+export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
+const BACKGROUND = '#1d1d1e';
+const CREAM = '245, 243, 232';
+
+/** One level update in dBFS (as CamillaDSP reports it). */
 export interface LevelSample {
-  left: number;
-  right: number;
-  peak: number;
+  leftDb: number | null;
+  rightDb: number | null;
+  peakDb: number | null;
+}
+
+/** Below this the signal counts as silence. */
+const SILENCE_DB = -70;
+
+/**
+ * Maps dBFS to 0…1 relative to the music's recent loudness: ~0.5 at the running average,
+ * towards 1 when it rises a "typical swing" above it, towards 0 below. Blended with absolute loudness.
+ */
+export class AdaptiveLevel {
+  private mean: number | null = null;
+  private spread = 3;
+
+  constructor(
+    private readonly meanSeconds = 6,
+    private readonly spreadSeconds = 4,
+    private readonly minSpreadDb = 1,
+    private readonly absoluteWeight = 0.35,
+  ) { }
+
+  /** dt: seconds since the previous update. Returns 0…1. */
+  update(db: number | null, dt: number): number {
+    if (typeof db !== 'number' || !Number.isFinite(db) || db < SILENCE_DB) {
+      return 0;
+    }
+    if (this.mean === null) {
+      this.mean = db;
+    }
+    this.mean += (db - this.mean) * (1 - Math.exp(-dt / this.meanSeconds));
+    const deviation = db - this.mean;
+    this.spread += (Math.abs(deviation) - this.spread) * (1 - Math.exp(-dt / this.spreadSeconds));
+    this.spread = Math.max(this.minSpreadDb, this.spread);
+    const relative = clamp01(0.5 + deviation / (3 * this.spread));
+    const absolute = dbToUnit(db, -50);
+    return (1 - this.absoluteWeight) * relative + this.absoluteWeight * absolute;
+  }
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }
 
 /** dBFS → 0…1 over the given range (default: -60 dB … 0 dB). */
@@ -28,41 +77,49 @@ export function dbToUnit(db: number | null | undefined, floorDb = -60): number {
   return Math.min(1, Math.max(0, (db - floorDb) / -floorDb));
 }
 
-/** Playback (what is heard) levels of CamillaDSP as a sample; falls back to capture levels. */
+/** Playback (what is heard) levels of CamillaDSP in dBFS; falls back to capture levels. */
 export function levelsToSample(levels: SignalLevels | null | undefined): LevelSample {
   const rms = levels?.playback_rms?.length ? levels.playback_rms : levels?.capture_rms ?? [];
   const peak = levels?.playback_peak?.length ? levels.playback_peak : levels?.capture_peak ?? [];
-  const left = dbToUnit(rms[0]);
-  const right = dbToUnit(rms[1] ?? rms[0]);
-  return { left, right, peak: Math.max(dbToUnit(peak[0]), dbToUnit(peak[1] ?? peak[0])) };
+  const finite = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const peaks = [finite(peak[0]), finite(peak[1] ?? peak[0])].filter((v): v is number => v !== null);
+  return {
+    leftDb: finite(rms[0]),
+    rightDb: finite(rms[1] ?? rms[0]),
+    peakDb: peaks.length ? Math.max(...peaks) : null,
+  };
 }
 
-/** Minimum time between two transient rings (keeps them below 3 per second). */
-export const MIN_BURST_INTERVAL_MS = 350;
+/** Minimum time between two beat ripples. */
+export const MIN_RIPPLE_INTERVAL_MS = 1600;
+/** Crossfade between scenes. */
+export const SCENE_FADE_MS = 2500;
+const RIPPLE_LIFETIME_MS = 3200;
 
-interface Burst {
+interface Ripple {
   born: number;
-  hue: number;
   power: number;
 }
 
 export class VisualizerEngine {
-  scene: VisualizerScene = 'tunnel';
-  /** Reduced motion: slower, no transient rings. */
+  /** Reduced motion: even slower, no ripples. */
   calm = false;
 
   /** Smoothed loudness per channel, 0…1. */
   readonly energy = { left: 0, right: 0 };
 
+  private currentScene: VisualizerScene = 'lava';
+  private sceneChangedAt = -Infinity;
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly buffer: HTMLCanvasElement;
-  private readonly bufferCtx: CanvasRenderingContext2D;
-  private target: LevelSample = { left: 0, right: 0, peak: 0 };
+  private grain: CanvasPattern | null = null;
+  /** Normalised targets (0…1) from the latest level update. */
+  private target = { left: 0, right: 0, peak: 0 };
+  private readonly adaptive = { left: new AdaptiveLevel(), right: new AdaptiveLevel(), peak: new AdaptiveLevel(6, 4, 1.5, 0.2) };
+  private lastSampleAt: number | null = null;
   private average = 0;
-  private lastBurst = -Infinity;
-  private bursts: Burst[] = [];
-  private hue = Math.random() * 360;
-  private phase = 0;
+  private lastRipple = -Infinity;
+  private ripples: Ripple[] = [];
+  private time = 0;
   private lastFrame = 0;
   private width = 0;
   private height = 0;
@@ -70,11 +127,22 @@ export class VisualizerEngine {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
-    this.buffer = document.createElement('canvas');
-    this.bufferCtx = this.buffer.getContext('2d', { alpha: false })!;
+    this.grain = this.createGrain();
   }
 
-  /** Size in CSS pixels. The internal resolution is capped so iPads keep 60 fps. */
+  get scene(): VisualizerScene {
+    return this.currentScene;
+  }
+
+  /** Changing the scene crossfades from the old one. */
+  set scene(scene: VisualizerScene) {
+    if (scene !== this.currentScene) {
+      this.currentScene = scene;
+      this.sceneChangedAt = this.lastFrame || 0;
+    }
+  }
+
+  /** Size in CSS pixels. The internal resolution is capped so iPads stay smooth. */
   resize(cssWidth: number, cssHeight: number, devicePixelRatio = 1): void {
     const maxPixels = 2_000_000;
     let ratio = Math.min(devicePixelRatio, 1.5);
@@ -84,16 +152,31 @@ export class VisualizerEngine {
     this.width = cssWidth;
     this.height = cssHeight;
     this.pixelRatio = ratio;
-    for (const c of [this.canvas, this.buffer]) {
-      c.width = Math.max(1, Math.round(cssWidth * ratio));
-      c.height = Math.max(1, Math.round(cssHeight * ratio));
-    }
-    this.ctx.fillStyle = '#050408';
+    this.canvas.width = Math.max(1, Math.round(cssWidth * ratio));
+    this.canvas.height = Math.max(1, Math.round(cssHeight * ratio));
+    this.ctx.fillStyle = BACKGROUND;
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  setLevels(sample: LevelSample): void {
-    this.target = sample;
+  /** A level update from CamillaDSP. `now` in ms (defaults to performance.now()). */
+  setLevels(sample: LevelSample, now = performance.now()): void {
+    const dt = this.lastSampleAt === null ? 0.05 : Math.min(1, Math.max(0.001, (now - this.lastSampleAt) / 1000));
+    this.lastSampleAt = now;
+    this.target = {
+      left: this.adaptive.left.update(sample.leftDb, dt),
+      right: this.adaptive.right.update(sample.rightDb, dt),
+      peak: this.adaptive.peak.update(sample.peakDb, dt),
+    };
+  }
+
+  /** Overall loudness 0…1. */
+  get level(): number {
+    return (this.energy.left + this.energy.right) / 2;
+  }
+
+  /** Number of beat ripples currently on screen (for tests). */
+  get activeRipples(): number {
+    return this.ripples.length;
   }
 
   /** Renders one frame. `now` in ms (requestAnimationFrame timestamp). */
@@ -104,191 +187,227 @@ export class VisualizerEngine {
     if (!this.width || !this.height) {
       return;
     }
-    this.feedback();
     const { ctx } = this;
+    const fadeIn = Math.min(1, (now - this.sceneChangedAt) / SCENE_FADE_MS);
+
     ctx.save();
     ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
-    ctx.translate(this.width / 2, this.height / 2);
-    ctx.globalCompositeOperation = 'lighter';
-    switch (this.scene) {
-      case 'kaleido': this.drawKaleido(); break;
-      case 'bloom': this.drawBloom(); break;
-      default: this.drawTunnel();
-    }
-    this.drawBursts(now);
-    ctx.restore();
-  }
 
-  /** Overall loudness 0…1. */
-  get level(): number {
-    return (this.energy.left + this.energy.right) / 2;
+    // Background: soft motion blur; during a scene change the old picture fades out slowly.
+    const trail = { lava: 0.22, flower: 0.18, waves: 0.35 }[this.currentScene];
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = fadeIn < 1 ? Math.min(trail, 0.05) : trail;
+    ctx.fillStyle = BACKGROUND;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    ctx.globalAlpha = fadeIn;
+    switch (this.currentScene) {
+      case 'flower': this.drawFlower(); break;
+      case 'waves': this.drawWaves(); break;
+      default: this.drawLava();
+    }
+    ctx.globalAlpha = 1;
+    this.drawRipples(now);
+    this.drawFinish();
+    ctx.restore();
   }
 
   // --- signal ---
 
-  /** Smoothing (fast attack, slow release), colour/time drift and transient detection. */
+  /** Smoothing (gentle rise, slow fall), slow time and beat detection. */
   updateSignal(dt: number, now: number): void {
-    const attack = 1 - Math.exp(-dt * 25);
-    const release = 1 - Math.exp(-dt * 4);
+    const attack = 1 - Math.exp(-dt * 8);
+    const release = 1 - Math.exp(-dt * 2);
     for (const side of ['left', 'right'] as const) {
       const target = this.target[side];
       const current = this.energy[side];
       this.energy[side] = current + (target - current) * (target > current ? attack : release);
     }
-    const speed = this.calm ? 0.35 : 1;
     const level = this.level;
-    this.hue = (this.hue + dt * (6 + level * 50) * speed) % 360;
-    this.phase += dt * (0.25 + level * 1.6) * speed;
-    this.average += (level - this.average) * (1 - Math.exp(-dt * 1.5));
+    this.time += dt * (0.12 + level * 0.45) * (this.calm ? 0.5 : 1);
+    this.average += (level - this.average) * (1 - Math.exp(-dt * 0.8));
 
-    const transient = this.target.peak > this.average + 0.18 && this.target.peak > 0.35;
-    if (!this.calm && transient && now - this.lastBurst >= MIN_BURST_INTERVAL_MS) {
-      this.lastBurst = now;
-      this.bursts.push({ born: now, hue: (this.hue + 180) % 360, power: Math.min(1, this.target.peak) });
+    // A peak clearly above the music's own usual peaks (adaptive), not just "loud".
+    const beat = this.target.peak > 0.78 && this.target.peak > this.average + 0.15;
+    if (!this.calm && beat && now - this.lastRipple >= MIN_RIPPLE_INTERVAL_MS) {
+      this.lastRipple = now;
+      this.ripples.push({ born: now, power: Math.min(1, this.target.peak) });
     }
-    this.bursts = this.bursts.filter(b => now - b.born < 1100);
+    this.ripples = this.ripples.filter(r => now - r.born < RIPPLE_LIFETIME_MS);
   }
 
-  /** Number of transient rings currently on screen (for tests). */
-  get activeBursts(): number {
-    return this.bursts.length;
-  }
-
-  // --- drawing ---
-
-  /** Previous frame, zoomed/rotated per scene, faded towards the background: the trails. */
-  private feedback(): void {
-    const { ctx, bufferCtx, buffer, canvas } = this;
-    const level = this.level;
-    const tilt = (this.energy.right - this.energy.left) * 0.03;
-    const settings = {
-      tunnel: { zoom: 1.012 + level * 0.035, rotate: 0.004 + tilt, keep: 0.93, fade: 0.06 },
-      kaleido: { zoom: 1.004 + level * 0.01, rotate: -0.008 - tilt, keep: 0.9, fade: 0.08 },
-      bloom: { zoom: 0.996 - level * 0.006, rotate: 0.002 + tilt, keep: 0.93, fade: 0.06 },
-    }[this.scene];
-
-    bufferCtx.setTransform(1, 0, 0, 1, 0, 0);
-    bufferCtx.drawImage(canvas, 0, 0);
-
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#050408';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-    ctx.rotate(settings.rotate * (this.calm ? 0.4 : 1));
-    ctx.scale(settings.zoom, settings.zoom);
-    ctx.globalAlpha = settings.keep;
-    ctx.drawImage(buffer, -canvas.width / 2, -canvas.height / 2);
-    ctx.restore();
-
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = `rgba(5, 4, 8, ${settings.fade})`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
-  }
+  // --- scenes ---
 
   private get radius(): number {
     return Math.min(this.width, this.height) / 2;
   }
 
-  /** Two pulsing, petal-shaped rings (left / right) feeding the zoom tunnel. */
-  private drawTunnel(): void {
-    const { ctx } = this;
-    const R = this.radius;
-    const petals = 5 + Math.round(this.level * 5);
-    const rings = [
-      { energy: this.energy.left, hue: this.hue, dir: 1 },
-      { energy: this.energy.right, hue: this.hue + 60, dir: -1 },
-    ];
-    for (const ring of rings) {
-      ctx.beginPath();
-      for (let i = 0; i <= 180; i++) {
-        const a = (i / 180) * Math.PI * 2;
-        const wobble = 1
-          + (0.12 + ring.energy * 0.35) * Math.sin(petals * a + this.phase * 2 * ring.dir)
-          + 0.06 * Math.sin(3 * a - this.phase * 3);
-        const r = R * (0.18 + ring.energy * 0.32) * wobble;
-        const x = Math.cos(a) * r;
-        const y = Math.sin(a) * r;
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.lineWidth = 1.5 + ring.energy * 6;
-      ctx.strokeStyle = `hsla(${ring.hue}, 95%, 58%, ${0.45 + ring.energy * 0.35})`;
-      ctx.stroke();
-    }
+  private color(index: number): string {
+    return BEATNIK_PALETTE[((index % BEATNIK_PALETTE.length) + BEATNIK_PALETTE.length) % BEATNIK_PALETTE.length];
   }
 
-  /** Mirrored shapes in 8 wedges. */
-  private drawKaleido(): void {
+  /** Lava lamp: soft blobs drifting on slow Lissajous paths, merging, swelling with the music. */
+  private drawLava(): void {
     const { ctx } = this;
     const R = this.radius;
-    const wedges = 8;
-    const level = this.level;
-    for (let w = 0; w < wedges; w++) {
-      ctx.save();
-      ctx.rotate((w / wedges) * Math.PI * 2);
-      if (w % 2) {
-        ctx.scale(1, -1);
-      }
-      for (let j = 0; j < 5; j++) {
-        const t = (this.phase * 0.18 + j / 5) % 1;
-        const dist = R * (0.08 + t * 0.85);
-        const angle = 0.18 + 0.2 * Math.sin(this.phase * 0.9 + j);
-        const size = R * (0.015 + level * 0.06) * (1 - t * 0.5);
-        ctx.beginPath();
-        ctx.arc(Math.cos(angle) * dist, Math.sin(angle) * dist, Math.max(0.5, size), 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(${(this.hue + j * 45 + t * 90) % 360}, 95%, 60%, ${0.35 + level * 0.5})`;
-        ctx.fill();
-      }
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      const reach = R * (0.3 + level * 0.6);
-      ctx.quadraticCurveTo(reach * 0.5, reach * 0.35 * Math.sin(this.phase), reach, reach * 0.12);
-      ctx.lineWidth = 1 + level * 3;
-      ctx.strokeStyle = `hsla(${(this.hue + 200) % 360}, 90%, 65%, 0.5)`;
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  /** Soft glowing orbs orbiting with the music. */
-  private drawBloom(): void {
-    const { ctx } = this;
-    const R = this.radius;
-    const level = this.level;
-    for (let j = 0; j < 7; j++) {
-      const energy = j % 2 ? this.energy.right : this.energy.left;
-      const angle = this.phase * (0.35 + j * 0.08) * (j % 2 ? -1 : 1) + j;
-      const orbit = R * (0.12 + 0.38 * (0.5 + 0.5 * Math.sin(this.phase * 0.7 + j))) * (1 + level * 0.4);
-      const size = R * (0.06 + energy * 0.2);
-      const x = Math.cos(angle) * orbit;
-      const y = Math.sin(angle) * orbit;
-      const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
-      const hue = (this.hue + j * 50) % 360;
-      gradient.addColorStop(0, `hsla(${hue}, 100%, 60%, ${0.22 + energy * 0.33})`);
-      gradient.addColorStop(1, `hsla(${hue}, 100%, 50%, 0)`);
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    const t = this.time;
+    ctx.globalCompositeOperation = 'screen';
+    // Colours only (no cream): with 'screen' the cream would glow almost white.
+    const colours = BEATNIK_PALETTE.length - 1;
+    for (let i = 0; i < 6; i++) {
+      const colour = this.color(i % colours);
+      const energy = i % 2 ? this.energy.right : this.energy.left;
+      const x = cx + this.width * 0.32 * Math.sin(t * (0.6 + i * 0.13) + i * 1.7);
+      const y = cy + this.height * 0.3 * Math.sin(t * (0.45 + i * 0.11) + i * 2.3);
+      const r = R * (0.16 + 0.05 * Math.sin(t * 0.8 + i) + energy * 0.3);
+      const gradient = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+      gradient.addColorStop(0, hexAlpha(colour, 0.75));
+      gradient.addColorStop(0.6, hexAlpha(colour, 0.35));
+      gradient.addColorStop(1, hexAlpha(colour, 0));
       ctx.fillStyle = gradient;
       ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /** Flower power: two rings of flat petals with cream outlines, turning slowly, opening with the volume. */
+  private drawFlower(): void {
+    const { ctx } = this;
+    const R = this.radius;
+    const t = this.time;
+    const level = this.level;
+    ctx.save();
+    ctx.translate(this.width / 2, this.height / 2);
+
+    // Faint sunburst behind the flower
+    const rays = 24;
+    for (let i = 0; i < rays; i++) {
+      ctx.save();
+      ctx.rotate(t * 0.05 + (i / rays) * Math.PI * 2);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-R * 0.06, -R * 1.6);
+      ctx.lineTo(R * 0.06, -R * 1.6);
+      ctx.closePath();
+      ctx.fillStyle = hexAlpha(this.color(i % 2 ? 0 : 1), 0.05);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const rings = [
+      { count: 10, length: 0.52, width: 0.13, energy: this.energy.left, dir: 1, color: 1 },
+      { count: 8, length: 0.34, width: 0.12, energy: this.energy.right, dir: -1, color: 0 },
+    ];
+    for (const ring of rings) {
+      for (let i = 0; i < ring.count; i++) {
+        const length = R * (ring.length * (0.6 + ring.energy * 0.75));
+        ctx.save();
+        ctx.rotate(t * 0.12 * ring.dir + (i / ring.count) * Math.PI * 2);
+        ctx.beginPath();
+        ctx.ellipse(0, -length / 2, R * ring.width * (0.9 + level * 0.2), length / 2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = this.color(ring.color + (i % 2 ? 2 : 0));
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(${CREAM}, 0.85)`;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // Centre
+    ctx.beginPath();
+    ctx.arc(0, 0, R * (0.1 + level * 0.04), 0, Math.PI * 2);
+    ctx.fillStyle = this.color(4);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(${CREAM}, 0.9)`;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Groovy 70s stripes: layered waves flowing across, their swing following the music. */
+  private drawWaves(): void {
+    const { ctx } = this;
+    const w = this.width;
+    const h = this.height;
+    const t = this.time;
+    const bands = 7;
+    for (let k = 0; k < bands; k++) {
+      const energy = k % 2 ? this.energy.right : this.energy.left;
+      const base = h * (0.22 + (k / bands) * 0.7);
+      const amplitude = h * (0.015 + energy * 0.09);
+      const frequency = (Math.PI * 2) / (w * (0.7 + k * 0.12));
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w + 8; x += 8) {
+        const y = base
+          + amplitude * Math.sin(x * frequency + t * (1.2 + k * 0.15) + k)
+          + amplitude * 0.4 * Math.sin(x * frequency * 2.3 - t * 0.7 + k * 2);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fillStyle = this.color(k);
       ctx.fill();
     }
   }
 
-  /** Expanding rings on transients. */
-  private drawBursts(now: number): void {
+  /** Soft cream ripples on clear beats. */
+  private drawRipples(now: number): void {
     const { ctx } = this;
     const R = this.radius;
-    for (const burst of this.bursts) {
-      const age = (now - burst.born) / 1100;
+    for (const ripple of this.ripples) {
+      const age = (now - ripple.born) / RIPPLE_LIFETIME_MS;
       ctx.beginPath();
-      ctx.arc(0, 0, R * (0.1 + age * 1.1), 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(0.5, (1 - age) * 8 * burst.power);
-      ctx.strokeStyle = `hsla(${burst.hue}, 100%, 70%, ${(1 - age) * 0.7})`;
+      ctx.arc(this.width / 2, this.height / 2, R * (0.15 + age * 1.2), 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = `rgba(${CREAM}, ${(1 - age) * 0.22 * ripple.power})`;
       ctx.stroke();
     }
   }
+
+  /** Vignette and film grain for a printed-poster feel. */
+  private drawFinish(): void {
+    const { ctx } = this;
+    const w = this.width;
+    const h = this.height;
+    const vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+    if (this.grain) {
+      ctx.globalAlpha = 0.035;
+      ctx.fillStyle = this.grain;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  private createGrain(): CanvasPattern | null {
+    const size = 128;
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = size;
+    const tileCtx = tile.getContext('2d');
+    if (!tileCtx) {
+      return null;
+    }
+    const image = tileCtx.createImageData(size, size);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const v = Math.random() * 255;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
+      image.data[i + 3] = 255;
+    }
+    tileCtx.putImageData(image, 0, 0);
+    return this.ctx.createPattern(tile, 'repeat');
+  }
+}
+
+/** '#rrggbb' + alpha → rgba(). */
+function hexAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }

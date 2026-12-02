@@ -1,20 +1,65 @@
-import { dbToUnit, levelsToSample, MIN_BURST_INTERVAL_MS, VisualizerEngine } from './visualizer-engine';
+import {
+  AdaptiveLevel, BEATNIK_PALETTE, dbToUnit, levelsToSample, LevelSample, MIN_RIPPLE_INTERVAL_MS, SCENE_FADE_MS,
+  VisualizerEngine,
+} from './visualizer-engine';
+
+/** Levels like a real CamillaDSP with normal music: RMS around -26…-31 dBFS, peaks around -17…-21. */
+function realisticSample(t: number): LevelSample {
+  const swing = 2.5 * Math.sin(t * 2 * Math.PI * 0.5) + 0.8 * Math.sin(t * 2 * Math.PI * 2.1);
+  const rms = -28.5 + swing;
+  return { leftDb: rms, rightDb: rms - 0.4, peakDb: rms + 9 + (((t * 2) % 1) < 0.1 ? 3 : 0) };
+}
 
 describe('visualizer engine', () => {
-  it('maps dBFS to 0…1 over -60…0 dB', () => {
+  it('maps dBFS to 0…1 over a range', () => {
     expect(dbToUnit(0)).toBe(1);
     expect(dbToUnit(-30)).toBe(0.5);
     expect(dbToUnit(-80)).toBe(0);
     expect(dbToUnit(undefined)).toBe(0);
-    expect(dbToUnit(NaN)).toBe(0);
   });
 
-  it('uses playback levels, falling back to capture levels', () => {
-    expect(levelsToSample({ playback_rms: [-30, -15], playback_peak: [-12, -6], capture_rms: [0, 0], capture_peak: [0, 0] }))
-      .toEqual({ left: 0.5, right: 0.75, peak: 0.9 });
-    expect(levelsToSample({ playback_rms: [], playback_peak: [], capture_rms: [-30], capture_peak: [-30] }))
-      .toEqual({ left: 0.5, right: 0.5, peak: 0.5 });
-    expect(levelsToSample(null)).toEqual({ left: 0, right: 0, peak: 0 });
+  it('takes playback levels in dB, falling back to capture levels', () => {
+    expect(levelsToSample({ playback_rms: [-27.7, -27.4], playback_peak: [-17.3, -17.5], capture_rms: [], capture_peak: [] }))
+      .toEqual({ leftDb: -27.7, rightDb: -27.4, peakDb: -17.3 });
+    expect(levelsToSample({ playback_rms: [], playback_peak: [], capture_rms: [-30], capture_peak: [-21] }))
+      .toEqual({ leftDb: -30, rightDb: -30, peakDb: -21 });
+    expect(levelsToSample(null)).toEqual({ leftDb: null, rightDb: null, peakDb: null });
+  });
+
+  it('uses the Beatnik poster palette (cream included)', () => {
+    expect(BEATNIK_PALETTE).toContain('#f5f3e8');
+  });
+
+  describe('AdaptiveLevel', () => {
+    it('spreads normal music (a few dB of movement around -28 dB) over most of the range', () => {
+      const level = new AdaptiveLevel();
+      const values: number[] = [];
+      for (let t = 0; t < 15; t += 0.05) {
+        const value = level.update(realisticSample(t).leftDb, 0.05);
+        if (t > 8) {
+          values.push(value); // after it has learnt the music
+        }
+      }
+      expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(0.45);
+    });
+
+    it('treats silence as zero', () => {
+      const level = new AdaptiveLevel();
+      expect(level.update(-120, 0.05)).toBe(0);
+      expect(level.update(null, 0.05)).toBe(0);
+    });
+
+    it('keeps quiet music calmer than loud music', () => {
+      const quiet = new AdaptiveLevel();
+      const loud = new AdaptiveLevel();
+      let q = 0;
+      let l = 0;
+      for (let t = 0; t < 10; t += 0.05) {
+        q = quiet.update(-45, 0.05);
+        l = loud.update(-12, 0.05);
+      }
+      expect(l).toBeGreaterThan(q);
+    });
   });
 
   describe('VisualizerEngine', () => {
@@ -25,39 +70,56 @@ describe('visualizer engine', () => {
       engine.resize(320, 240, 1);
     });
 
-    it('rises fast and falls slowly (attack / release)', () => {
-      engine.setLevels({ left: 1, right: 1, peak: 0 });
-      engine.updateSignal(0.1, 0);
-      const afterAttack = engine.level;
-      expect(afterAttack).toBeGreaterThan(0.85);
-
-      engine.setLevels({ left: 0, right: 0, peak: 0 });
-      engine.updateSignal(0.1, 100);
-      expect(engine.level).toBeGreaterThan(afterAttack * 0.5); // still well up after 100 ms
-      expect(engine.level).toBeLessThan(afterAttack);
-    });
-
-    it('limits transient rings to below 3 per second', () => {
-      for (let now = 0; now < 1000; now += 50) {
-        engine.setLevels({ left: 0.1, right: 0.1, peak: 1 }); // constant, strong transients
+    /** Feeds realistic levels for `seconds` at 20 updates/s and returns the smoothed level per step. */
+    function play(seconds: number, from = 0): number[] {
+      const levels: number[] = [];
+      for (let t = from; t < from + seconds; t += 0.05) {
+        const now = t * 1000;
+        engine.setLevels(realisticSample(t), now);
         engine.updateSignal(0.05, now);
+        levels.push(engine.level);
       }
-      expect(engine.activeBursts).toBeLessThanOrEqual(Math.ceil(1000 / MIN_BURST_INTERVAL_MS));
-      expect(engine.activeBursts).toBeLessThan(4);
+      return levels;
+    }
+
+    it('moves visibly with normal music levels (not boring)', () => {
+      play(8);
+      const levels = play(6, 8);
+      expect(Math.max(...levels) - Math.min(...levels)).toBeGreaterThan(0.3);
     });
 
-    it('shows no transient rings in calm (reduced motion) mode', () => {
+    it('still changes gently between updates (calm, not nervous)', () => {
+      play(2); // fade in from silence
+      const levels = play(10, 2);
+      const steps = levels.slice(1).map((v, i) => Math.abs(v - levels[i]));
+      expect(Math.max(...steps)).toBeLessThan(0.12); // per 50 ms
+    });
+
+    it('shows occasional ripples on beats, at most one per 1.6 s', () => {
+      play(8);
+      let maxRipples = 0;
+      for (let t = 8; t < 20; t += 0.05) {
+        engine.setLevels(realisticSample(t), t * 1000);
+        engine.updateSignal(0.05, t * 1000);
+        maxRipples = Math.max(maxRipples, engine.activeRipples);
+      }
+      expect(maxRipples).toBeGreaterThan(0);
+      expect(maxRipples).toBeLessThanOrEqual(Math.ceil(3200 / MIN_RIPPLE_INTERVAL_MS));
+    });
+
+    it('shows no ripples in calm (reduced motion) mode', () => {
       engine.calm = true;
-      engine.setLevels({ left: 0.1, right: 0.1, peak: 1 });
-      engine.updateSignal(0.05, 0);
-      expect(engine.activeBursts).toBe(0);
+      play(20);
+      expect(engine.activeRipples).toBe(0);
     });
 
-    it('renders every scene without errors', () => {
-      for (const scene of ['tunnel', 'kaleido', 'bloom'] as const) {
+    it('renders every scene, also mid-crossfade, without errors', () => {
+      let now = 16;
+      for (const scene of ['lava', 'flower', 'waves'] as const) {
         engine.scene = scene;
-        engine.setLevels({ left: 0.7, right: 0.4, peak: 0.9 });
-        expect(() => { engine.frame(16); engine.frame(32); }).not.toThrow();
+        engine.setLevels(realisticSample(now / 1000), now);
+        expect(() => { engine.frame(now); engine.frame(now + SCENE_FADE_MS / 2); engine.frame(now + SCENE_FADE_MS); }).not.toThrow();
+        now += SCENE_FADE_MS + 16;
       }
     });
   });

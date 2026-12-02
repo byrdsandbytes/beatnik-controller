@@ -58,9 +58,12 @@ describe('VisualizerPage', () => {
 
   it('feeds levels into the engine', () => {
     levels$.next({ playback_rms: [-6, -6], playback_peak: [-3, -3], capture_rms: [], capture_peak: [] });
-    page.engine!.updateSignal(0.2, 0);
+    for (let i = 0; i < 20; i++) {
+      page.engine!.updateSignal(0.05, i * 50);
+    }
 
-    expect(page.engine!.level).toBeGreaterThan(0.8);
+    // A steady loud level sits above the middle (adaptive: loud, but not moving)
+    expect(page.engine!.level).toBeGreaterThan(0.5);
   });
 
   it('releases CamillaDSP and kiosk mode when leaving', () => {
@@ -74,14 +77,14 @@ describe('VisualizerPage', () => {
   });
 
   it('switches scenes, saves the choice, and cycles in auto', async () => {
-    page.setMode('kaleido');
-    expect(page.scene()).toBe('kaleido');
-    expect(page.engine!.scene).toBe('kaleido');
+    page.setMode('flower');
+    expect(page.scene()).toBe('flower');
+    expect(page.engine!.scene).toBe('flower');
     await new Promise(resolve => setTimeout(resolve));
-    expect((await Preferences.get({ key: UserPreference.VISUALIZER_MODE })).value).toBe('kaleido');
+    expect((await Preferences.get({ key: UserPreference.VISUALIZER_MODE })).value).toBe('flower');
 
     page.setMode('auto');
     page.nextScene();
-    expect(page.scene()).toBe('bloom');
+    expect(page.scene()).toBe('waves');
   });
 });

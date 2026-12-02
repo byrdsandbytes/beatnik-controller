@@ -1,5 +1,5 @@
 .visualizer {
-  --background: #050408;
+  --background: #1d1d1e; // the app's charcoal, same as the visualizer background
   color: #f5f3e8;
 
   &.hide-cursor {
@@ -16,6 +16,7 @@
 }
 
 .hint {
+  text-transform: uppercase;
   position: fixed;
   z-index: 2;
   left: 50%;
