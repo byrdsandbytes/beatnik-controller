@@ -18,7 +18,7 @@ import { RailsScene } from './rails-scene';
 export type VisualizerScene = 'lava' | 'flower' | 'waves' | 'rails';
 export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'flower', 'waves', 'rails'];
 
-/** Beatnik / hippie poster palette (on charcoal). */
+/** Beatnik / hippie poster palette (on charcoal). Same colours as the theme: --ion-color-mustard, -orange, -rust, -olive, -teal, -light. */
 export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
 const BACKGROUND = '#1d1d1e';
 /** The mustard yellow of the palette (the waves you can tap for the train easter egg). */

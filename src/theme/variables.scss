@@ -85,40 +85,41 @@
   --ion-color-primary-shade: #1a1a1a;
   --ion-color-primary-tint: #343435;
 
-  --ion-color-secondary: #63b4a7;
-  --ion-color-secondary-rgb: 99, 180, 167;
-  --ion-color-secondary-contrast: #000000;
-  --ion-color-secondary-contrast-rgb: 0, 0, 0;
-  --ion-color-secondary-shade: #579e93;
-  --ion-color-secondary-tint: #73bcb0;
+  // Semantic colours from the Beatnik palette (defined below)
+  --ion-color-secondary: var(--ion-color-teal);
+  --ion-color-secondary-rgb: var(--ion-color-teal-rgb);
+  --ion-color-secondary-contrast: var(--ion-color-teal-contrast);
+  --ion-color-secondary-contrast-rgb: var(--ion-color-teal-contrast-rgb);
+  --ion-color-secondary-shade: var(--ion-color-teal-shade);
+  --ion-color-secondary-tint: var(--ion-color-teal-tint);
 
-  --ion-color-tertiary: #ab4f59;
-  --ion-color-tertiary-rgb: 171, 79, 89;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #96464e;
-  --ion-color-tertiary-tint: #b3616a;
+  --ion-color-tertiary: var(--ion-color-orange);
+  --ion-color-tertiary-rgb: var(--ion-color-orange-rgb);
+  --ion-color-tertiary-contrast: var(--ion-color-orange-contrast);
+  --ion-color-tertiary-contrast-rgb: var(--ion-color-orange-contrast-rgb);
+  --ion-color-tertiary-shade: var(--ion-color-orange-shade);
+  --ion-color-tertiary-tint: var(--ion-color-orange-tint);
 
-  --ion-color-success: #3b7246;
-  --ion-color-success-rgb: 59, 114, 70;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #34643e;
-  --ion-color-success-tint: #4f8059;
+  --ion-color-success: var(--ion-color-olive);
+  --ion-color-success-rgb: var(--ion-color-olive-rgb);
+  --ion-color-success-contrast: var(--ion-color-olive-contrast);
+  --ion-color-success-contrast-rgb: var(--ion-color-olive-contrast-rgb);
+  --ion-color-success-shade: var(--ion-color-olive-shade);
+  --ion-color-success-tint: var(--ion-color-olive-tint);
 
-  --ion-color-warning: #f4c708;
-  --ion-color-warning-rgb: 244, 199, 8;
-  --ion-color-warning-contrast: #000000;
-  --ion-color-warning-contrast-rgb: 0, 0, 0;
-  --ion-color-warning-shade: #d7af07;
-  --ion-color-warning-tint: #f5cd21;
+  --ion-color-warning: var(--ion-color-mustard);
+  --ion-color-warning-rgb: var(--ion-color-mustard-rgb);
+  --ion-color-warning-contrast: var(--ion-color-mustard-contrast);
+  --ion-color-warning-contrast-rgb: var(--ion-color-mustard-contrast-rgb);
+  --ion-color-warning-shade: var(--ion-color-mustard-shade);
+  --ion-color-warning-tint: var(--ion-color-mustard-tint);
 
-  --ion-color-danger: #c50825;
-  --ion-color-danger-rgb: 197, 8, 37;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #ad0721;
-  --ion-color-danger-tint: #cb213b;
+  --ion-color-danger: var(--ion-color-rust);
+  --ion-color-danger-rgb: var(--ion-color-rust-rgb);
+  --ion-color-danger-contrast: var(--ion-color-rust-contrast);
+  --ion-color-danger-contrast-rgb: var(--ion-color-rust-contrast-rgb);
+  --ion-color-danger-shade: var(--ion-color-rust-shade);
+  --ion-color-danger-tint: var(--ion-color-rust-tint);
 
   --ion-color-light: #f5f3e8;
   --ion-color-light-rgb: 245, 243, 232;
@@ -180,6 +181,89 @@
   .refresher-pulling-text {
     font-size: 12px;
   }
+
+  // Beatnik poster palette (the visualizer's Waves colours, see BEATNIK_PALETTE in visualizer-engine.ts).
+  // Cream is --ion-color-light. Use as color="mustard" on Ionic components or var(--ion-color-mustard).
+  --ion-color-mustard: #e8a33d;
+  --ion-color-mustard-rgb: 232, 163, 61;
+  --ion-color-mustard-contrast: #1d1d1e;
+  --ion-color-mustard-contrast-rgb: 29, 29, 30;
+  --ion-color-mustard-shade: #cc8f36;
+  --ion-color-mustard-tint: #eaac50;
+
+  --ion-color-orange: #d9622b;
+  --ion-color-orange-rgb: 217, 98, 43;
+  --ion-color-orange-contrast: #1d1d1e;
+  --ion-color-orange-contrast-rgb: 29, 29, 30;
+  --ion-color-orange-shade: #bf5626;
+  --ion-color-orange-tint: #dd7240;
+
+  --ion-color-rust: #b5452f;
+  --ion-color-rust-rgb: 181, 69, 47;
+  --ion-color-rust-contrast: #f5f3e8;
+  --ion-color-rust-contrast-rgb: 245, 243, 232;
+  --ion-color-rust-shade: #9f3d29;
+  --ion-color-rust-tint: #bc5844;
+
+  --ion-color-olive: #7a8a3c;
+  --ion-color-olive-rgb: 122, 138, 60;
+  --ion-color-olive-contrast: #f5f3e8;
+  --ion-color-olive-contrast-rgb: 245, 243, 232;
+  --ion-color-olive-shade: #6b7935;
+  --ion-color-olive-tint: #879650;
+
+  --ion-color-teal: #2f7f78;
+  --ion-color-teal-rgb: 47, 127, 120;
+  --ion-color-teal-contrast: #f5f3e8;
+  --ion-color-teal-contrast-rgb: 245, 243, 232;
+  --ion-color-teal-shade: #29706a;
+  --ion-color-teal-tint: #448c86;
+}
+
+// Ionic colour classes for the Beatnik palette (needed for color="…" on components)
+.ion-color-mustard {
+  --ion-color-base: var(--ion-color-mustard);
+  --ion-color-base-rgb: var(--ion-color-mustard-rgb);
+  --ion-color-contrast: var(--ion-color-mustard-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-mustard-contrast-rgb);
+  --ion-color-shade: var(--ion-color-mustard-shade);
+  --ion-color-tint: var(--ion-color-mustard-tint);
+}
+
+.ion-color-orange {
+  --ion-color-base: var(--ion-color-orange);
+  --ion-color-base-rgb: var(--ion-color-orange-rgb);
+  --ion-color-contrast: var(--ion-color-orange-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-orange-contrast-rgb);
+  --ion-color-shade: var(--ion-color-orange-shade);
+  --ion-color-tint: var(--ion-color-orange-tint);
+}
+
+.ion-color-rust {
+  --ion-color-base: var(--ion-color-rust);
+  --ion-color-base-rgb: var(--ion-color-rust-rgb);
+  --ion-color-contrast: var(--ion-color-rust-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-rust-contrast-rgb);
+  --ion-color-shade: var(--ion-color-rust-shade);
+  --ion-color-tint: var(--ion-color-rust-tint);
+}
+
+.ion-color-olive {
+  --ion-color-base: var(--ion-color-olive);
+  --ion-color-base-rgb: var(--ion-color-olive-rgb);
+  --ion-color-contrast: var(--ion-color-olive-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-olive-contrast-rgb);
+  --ion-color-shade: var(--ion-color-olive-shade);
+  --ion-color-tint: var(--ion-color-olive-tint);
+}
+
+.ion-color-teal {
+  --ion-color-base: var(--ion-color-teal);
+  --ion-color-base-rgb: var(--ion-color-teal-rgb);
+  --ion-color-contrast: var(--ion-color-teal-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-teal-contrast-rgb);
+  --ion-color-shade: var(--ion-color-teal-shade);
+  --ion-color-tint: var(--ion-color-teal-tint);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -196,40 +280,40 @@
     --ion-color-primary-shade: #1a1a1a;
     --ion-color-primary-tint: #343435;
 
-    --ion-color-secondary: #50c8ff;
-    --ion-color-secondary-rgb: 80, 200, 255;
-    --ion-color-secondary-contrast: #ffffff;
-    --ion-color-secondary-contrast-rgb: 255, 255, 255;
-    --ion-color-secondary-shade: #46b0e0;
-    --ion-color-secondary-tint: #62ceff;
+    --ion-color-secondary: var(--ion-color-teal);
+    --ion-color-secondary-rgb: var(--ion-color-teal-rgb);
+    --ion-color-secondary-contrast: var(--ion-color-teal-contrast);
+    --ion-color-secondary-contrast-rgb: var(--ion-color-teal-contrast-rgb);
+    --ion-color-secondary-shade: var(--ion-color-teal-shade);
+    --ion-color-secondary-tint: var(--ion-color-teal-tint);
 
-    --ion-color-tertiary: #6a64ff;
-    --ion-color-tertiary-rgb: 106, 100, 255;
-    --ion-color-tertiary-contrast: #ffffff;
-    --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-    --ion-color-tertiary-shade: #5d58e0;
-    --ion-color-tertiary-tint: #7974ff;
+    --ion-color-tertiary: var(--ion-color-orange);
+    --ion-color-tertiary-rgb: var(--ion-color-orange-rgb);
+    --ion-color-tertiary-contrast: var(--ion-color-orange-contrast);
+    --ion-color-tertiary-contrast-rgb: var(--ion-color-orange-contrast-rgb);
+    --ion-color-tertiary-shade: var(--ion-color-orange-shade);
+    --ion-color-tertiary-tint: var(--ion-color-orange-tint);
 
-    --ion-color-success: #2fdf75;
-    --ion-color-success-rgb: 47, 223, 117;
-    --ion-color-success-contrast: #000000;
-    --ion-color-success-contrast-rgb: 0, 0, 0;
-    --ion-color-success-shade: #29c467;
-    --ion-color-success-tint: #44e283;
+    --ion-color-success: var(--ion-color-olive);
+    --ion-color-success-rgb: var(--ion-color-olive-rgb);
+    --ion-color-success-contrast: var(--ion-color-olive-contrast);
+    --ion-color-success-contrast-rgb: var(--ion-color-olive-contrast-rgb);
+    --ion-color-success-shade: var(--ion-color-olive-shade);
+    --ion-color-success-tint: var(--ion-color-olive-tint);
 
-    --ion-color-warning: #ffd534;
-    --ion-color-warning-rgb: 255, 213, 52;
-    --ion-color-warning-contrast: #000000;
-    --ion-color-warning-contrast-rgb: 0, 0, 0;
-    --ion-color-warning-shade: #e0bb2d;
-    --ion-color-warning-tint: #ffd948;
+    --ion-color-warning: var(--ion-color-mustard);
+    --ion-color-warning-rgb: var(--ion-color-mustard-rgb);
+    --ion-color-warning-contrast: var(--ion-color-mustard-contrast);
+    --ion-color-warning-contrast-rgb: var(--ion-color-mustard-contrast-rgb);
+    --ion-color-warning-shade: var(--ion-color-mustard-shade);
+    --ion-color-warning-tint: var(--ion-color-mustard-tint);
 
-    --ion-color-danger: #ff4961;
-    --ion-color-danger-rgb: 255, 73, 97;
-    --ion-color-danger-contrast: #ffffff;
-    --ion-color-danger-contrast-rgb: 255, 255, 255;
-    --ion-color-danger-shade: #e04055;
-    --ion-color-danger-tint: #ff5b71;
+    --ion-color-danger: var(--ion-color-rust);
+    --ion-color-danger-rgb: var(--ion-color-rust-rgb);
+    --ion-color-danger-contrast: var(--ion-color-rust-contrast);
+    --ion-color-danger-contrast-rgb: var(--ion-color-rust-contrast-rgb);
+    --ion-color-danger-shade: var(--ion-color-rust-shade);
+    --ion-color-danger-tint: var(--ion-color-rust-tint);
 
     --ion-color-dark: #f5f3e8;
     --ion-color-dark-rgb: 244, 245, 248;
