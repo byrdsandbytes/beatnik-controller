@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
-import { DspParameter } from 'src/app/model/louder-esp32-eq.model';
+import { DspParameter } from 'src/app/model/louder-esp32-dsp-flow.model';
 import { ControlStyleService } from 'src/app/services/control-style.service';
-import { LouderEsp32EqService } from 'src/app/services/louder-esp32-eq.service';
+import { LouderEsp32DspFlowService } from 'src/app/services/louder-esp32-dsp-flow.service';
 import { CamillaRangeSliderModule } from '../camilla-dsp/camilla-range-slider/camilla-range-slider-module';
 import { RotaryKnobModule } from '../camilla-dsp/rotary-knob/rotary-knob.module';
 
@@ -15,41 +15,41 @@ const MAX_FADER_STEPS = 60;
  * (device header: Esp32DeviceCardComponent).
  */
 @Component({
-  selector: 'app-esp32-eq-panel',
+  selector: 'app-esp32-dsp-flow-panel',
   standalone: true,
   imports: [IonicModule, FormsModule, CamillaRangeSliderModule, RotaryKnobModule],
-  templateUrl: './esp32-eq-panel.component.html',
-  styleUrls: ['./esp32-eq-panel.component.scss'],
+  templateUrl: './esp32-dsp-flow-panel.component.html',
+  styleUrls: ['./esp32-dsp-flow-panel.component.scss'],
 })
-export class Esp32EqPanelComponent {
-  readonly eq = inject(LouderEsp32EqService);
+export class Esp32DspFlowPanelComponent {
+  readonly flows = inject(LouderEsp32DspFlowService);
   readonly controls = inject(ControlStyleService);
 
   onFlowChange(value: unknown): void {
     const enumValue = Number(value);
     if (Number.isFinite(enumValue)) {
-      this.eq.selectFlow(enumValue);
+      this.flows.selectFlow(enumValue);
     }
   }
 
   /** From the fader / knob (writes are debounced in the service). */
   setParameter(flowEnumValue: number, param: DspParameter, value: number): void {
-    this.eq.updateParameter(flowEnumValue, param.key, Number(value));
+    this.flows.updateParameter(flowEnumValue, param.key, Number(value));
   }
 
   onParameterInput(flowEnumValue: number, param: DspParameter, event: Event): void {
     const value = (event as CustomEvent<{ value: number }>).detail?.value;
     if (typeof value === 'number') {
-      this.eq.updateParameter(flowEnumValue, param.key, value);
+      this.flows.updateParameter(flowEnumValue, param.key, value);
     }
   }
 
   resetParameter(flowEnumValue: number, param: DspParameter): void {
-    this.eq.resetParameter(flowEnumValue, param.key);
+    this.flows.resetParameter(flowEnumValue, param.key);
   }
 
   resetFlow(flowEnumValue: number): void {
-    this.eq.resetFlowToDefaults(flowEnumValue);
+    this.flows.resetFlowToDefaults(flowEnumValue);
   }
 
   useFader(param: DspParameter): boolean {

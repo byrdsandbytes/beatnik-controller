@@ -10,6 +10,7 @@ import {
   isGroupVisible,
   normalizeParamValue,
 } from '../model/louder-esp32-equalizer.model';
+import { LouderEsp32DeviceService } from './louder-esp32-device.service';
 import { LouderEsp32EqualizerService } from './louder-esp32-equalizer.service';
 
 const BASE = 'http://192.168.1.72';
@@ -62,6 +63,7 @@ const isWrite = (req: HttpRequest<unknown>) => req.method === 'POST' && req.url 
 
 describe('LouderEsp32EqualizerService', () => {
   let service: LouderEsp32EqualizerService;
+  let device: LouderEsp32DeviceService;
   let http: HttpTestingController;
 
   function load(schema: unknown = schemaFixture(), settings: unknown = settingsFixture()): void {
@@ -78,6 +80,7 @@ describe('LouderEsp32EqualizerService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     service = TestBed.inject(LouderEsp32EqualizerService);
+    device = TestBed.inject(LouderEsp32DeviceService);
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -92,7 +95,7 @@ describe('LouderEsp32EqualizerService', () => {
 
     expect(service.uiMode()).toBe(1);
     expect(service.values()['channel_gain_l']).toBe(0);
-    expect(service.error()).toBeNull();
+    expect(device.error()).toBeNull();
   });
 
   it('works with the schema alone when settings fail', () => {
@@ -102,14 +105,14 @@ describe('LouderEsp32EqualizerService', () => {
 
     expect(service.schema()).not.toBeNull();
     expect(service.values()['eq_gain_l_3']).toBe(0);
-    expect(service.error()).toBeNull();
+    expect(device.error()).toBeNull();
   });
 
   it('shows an error for an unexpected schema format', () => {
     load({ active_flow: 1, flows: [] });
 
     expect(service.schema()).toBeNull();
-    expect(service.error()).toContain('not with an equalizer schema');
+    expect(device.error()).toContain('not with an equalizer schema');
   });
 
   it('shows only the left bands in 15-band mode, both in bi-amp, presets only in preset mode', () => {
@@ -139,7 +142,7 @@ describe('LouderEsp32EqualizerService', () => {
     const req = http.expectOne(isWrite);
     expect(req.request.body).toEqual({ eq_gain_l_3: 6 });
     req.flush('');
-    expect(service.saving()).toBeFalse();
+    expect(device.saving()).toBeFalse();
   });
 
   it('uses the schema key, not the settings key (channel_gain_l, not channel_gain_left)', () => {
@@ -182,13 +185,13 @@ describe('LouderEsp32EqualizerService', () => {
     service.commitValue(param('eq_gain_l_2'), 3);
 
     http.expectOne(isWrite).error(new ProgressEvent('error'));
-    expect(service.error()).toContain('not reachable');
+    expect(device.error()).toContain('not reachable');
 
     const next = http.expectOne(isWrite);
     expect(next.request.body).toEqual({ eq_gain_l_2: 3 });
     next.flush('');
     tick();
-    expect(service.error()).toBeNull();
+    expect(device.error()).toBeNull();
   }));
 });
 

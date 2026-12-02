@@ -8,7 +8,7 @@ import { Client } from 'src/app/model/snapcast.model';
 import { BeatnikHardwareService, HardwareStatus } from 'src/app/services/beatnik-hardware.service';
 import { BeatnikSnapcastService, SnapcastActionResponse } from 'src/app/services/beatnik-snapcast.service';
 import { HostAddressService } from 'src/app/services/host-address.service';
-import { isEsp32Host } from 'src/app/model/louder-esp32-eq.model';
+import { isEsp32Host } from 'src/app/model/louder-esp32-device.model';
 import { ChooseSpeakersComponent } from '../choose-speakers/choose-speakers.component';
 import { SoundcardPickerComponent } from '../soundcard-picker/soundcard-picker.component';
 

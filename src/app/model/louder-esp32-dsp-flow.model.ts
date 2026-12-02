@@ -2,7 +2,7 @@
  * DSP flows of a Sonocotta Louder-ESP32 (TAS5805M) running esparagus-snapclient,
  * as returned by `GET http://<device>/capabilities?tab=dsp`.
  *
- * Note: `/api/eq/settings` on the same firmware is a different feature (15-band EQ) with another schema.
+ * Not to be confused with the 15-band equalizer (`/api/eq/*`, see louder-esp32-equalizer.model.ts).
  */
 
 export interface DspParameter {
@@ -20,18 +20,18 @@ export interface DspFlow {
   id: string;
   name: string;
   description: string;
-  /** Firmware enum value. `EqSettings.active_flow` refers to this, never to the array index. */
+  /** Firmware enum value. `DspFlowSettings.active_flow` refers to this, never to the array index. */
   enum_value: number;
   parameters: DspParameter[];
 }
 
-export interface EqSettings {
+export interface DspFlowSettings {
   active_flow: number;
   flows: DspFlow[];
 }
 
 /** The active flow, resolved by `enum_value === active_flow` (not by index). */
-export function getActiveFlow(settings: EqSettings | null): DspFlow | null {
+export function getActiveFlow(settings: DspFlowSettings | null): DspFlow | null {
   if (!settings) {
     return null;
   }
@@ -39,7 +39,7 @@ export function getActiveFlow(settings: EqSettings | null): DspFlow | null {
 }
 
 /** Deep clone of the settings, including flows and their parameters. */
-export function cloneEqSettings(settings: EqSettings): EqSettings {
+export function cloneDspFlowSettings(settings: DspFlowSettings): DspFlowSettings {
   return {
     ...settings,
     flows: settings.flows.map(flow => ({
@@ -55,11 +55,11 @@ export function clampToParameter(param: DspParameter, value: number): number {
 }
 
 /** Runtime check of the device response, so an unexpected format shows an error instead of crashing the UI. */
-export function isEqSettings(value: unknown): value is EqSettings {
+export function isDspFlowSettings(value: unknown): value is DspFlowSettings {
   if (!value || typeof value !== 'object') {
     return false;
   }
-  const settings = value as EqSettings;
+  const settings = value as DspFlowSettings;
   return typeof settings.active_flow === 'number'
     && Array.isArray(settings.flows)
     && settings.flows.every(flow =>
@@ -71,14 +71,4 @@ export function isEqSettings(value: unknown): value is EqSettings {
         && typeof p.min === 'number'
         && typeof p.max === 'number'
         && typeof p.default === 'number'));
-}
-
-/**
- * Whether a Snapcast client runs on an ESP32 (e.g. Louder-ESP32 with esparagus-snapclient), based on what
- * it reports to the Snapcast server: `"os": "esp32"`, `"arch": "xtensa"`. Such devices have no Beatnik API.
- */
-export function isEsp32Host(host: { os?: string; arch?: string } | null | undefined): boolean {
-  const os = (host?.os ?? '').trim().toLowerCase();
-  const arch = (host?.arch ?? '').trim().toLowerCase();
-  return os.startsWith('esp32') || arch === 'xtensa';
 }

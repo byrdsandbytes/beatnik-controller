@@ -1,5 +1,5 @@
 <!-- Same structure as CamillaDSP: stacked header + toolbar + card blocks, full width, no gaps -->
-<app-esp32-device-card [loading]="loading()" [saving]="saving()" [connected]="connected()" [error]="error()"
+<app-esp32-device-card [loading]="loading()" [saving]="device.saving()" [connected]="connected()" [error]="device.error()"
   [lockHost]="lockHost()" (connect)="connect($event)"></app-esp32-device-card>
 
 <ion-toolbar class="console-toolbar" color="primary">
@@ -14,7 +14,7 @@
 </ion-toolbar>
 
 @if (tab() === 'dsp') {
-  <app-esp32-eq-panel></app-esp32-eq-panel>
+  <app-esp32-dsp-flow-panel></app-esp32-dsp-flow-panel>
 } @else {
   <app-esp32-equalizer-panel></app-esp32-equalizer-panel>
 }

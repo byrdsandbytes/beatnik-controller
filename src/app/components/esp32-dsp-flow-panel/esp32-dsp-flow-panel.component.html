@@ -1,4 +1,4 @@
-@if (eq.settings(); as settings) {
+@if (flows.settings(); as settings) {
 <div class="row g-0">
 <div class="col col-12 col-lg-6 console-col">
   <!-- Flow selector -->
@@ -23,7 +23,7 @@
 
 <div class="col col-12 col-lg-6 console-col">
   <!-- Parameters of the active flow -->
-  @if (eq.activeFlow(); as flow) {
+  @if (flows.activeFlow(); as flow) {
     <ion-list-header color="primary">
       <ion-label>{{ flow.name }}</ion-label>
       @if (flow.parameters.length > 0) {

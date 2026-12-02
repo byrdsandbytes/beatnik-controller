@@ -1,7 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Esp32DspTab } from 'src/app/components/esp32-dsp/esp32-dsp.component';
-import { DEFAULT_ESP32_DEVICE_IP } from 'src/app/services/louder-esp32-eq.service';
+import { DEFAULT_ESP32_DEVICE_IP } from 'src/app/services/louder-esp32-device.service';
 
 /**
  * Hidden developer route for the Louder-ESP32 DSP UI: `/esp32-eq/<ip>[?tab=eq]` (not linked in the app).

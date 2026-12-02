@@ -1,7 +1,7 @@
 import { Component, effect, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
-import { LouderEsp32EqService } from 'src/app/services/louder-esp32-eq.service';
+import { LouderEsp32DeviceService } from 'src/app/services/louder-esp32-device.service';
 
 /** Device address + connection status for the Louder-ESP32 pages. The parent decides what "connect" loads. */
 @Component({
@@ -12,7 +12,7 @@ import { LouderEsp32EqService } from 'src/app/services/louder-esp32-eq.service';
   styleUrls: ['./esp32-device-card.component.scss'],
 })
 export class Esp32DeviceCardComponent {
-  readonly device = inject(LouderEsp32EqService);
+  readonly device = inject(LouderEsp32DeviceService);
 
   readonly loading = input(false);
   readonly saving = input(false);

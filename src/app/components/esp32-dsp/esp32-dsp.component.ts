@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
-import { LouderEsp32EqService } from 'src/app/services/louder-esp32-eq.service';
+import { LouderEsp32DeviceService } from 'src/app/services/louder-esp32-device.service';
+import { LouderEsp32DspFlowService } from 'src/app/services/louder-esp32-dsp-flow.service';
 import { LouderEsp32EqualizerService } from 'src/app/services/louder-esp32-equalizer.service';
 import { Esp32DeviceCardComponent } from '../esp32-device-card/esp32-device-card.component';
-import { Esp32EqPanelComponent } from '../esp32-eq-panel/esp32-eq-panel.component';
+import { Esp32DspFlowPanelComponent } from '../esp32-dsp-flow-panel/esp32-dsp-flow-panel.component';
 import { Esp32EqualizerPanelComponent } from '../esp32-equalizer-panel/esp32-equalizer-panel.component';
 
 export type Esp32DspTab = 'dsp' | 'eq';
@@ -17,12 +18,13 @@ export type Esp32DspTab = 'dsp' | 'eq';
 @Component({
   selector: 'app-esp32-dsp',
   standalone: true,
-  imports: [IonicModule, Esp32DeviceCardComponent, Esp32EqPanelComponent, Esp32EqualizerPanelComponent],
+  imports: [IonicModule, Esp32DeviceCardComponent, Esp32DspFlowPanelComponent, Esp32EqualizerPanelComponent],
   templateUrl: './esp32-dsp.component.html',
   styleUrls: ['./esp32-dsp.component.scss'],
 })
 export class Esp32DspComponent {
-  readonly dsp = inject(LouderEsp32EqService);
+  readonly device = inject(LouderEsp32DeviceService);
+  readonly flows = inject(LouderEsp32DspFlowService);
   readonly equalizer = inject(LouderEsp32EqualizerService);
 
   /** Device address (IP or hostname). Connects whenever it changes. */
@@ -33,11 +35,9 @@ export class Esp32DspComponent {
 
   readonly tab = signal<Esp32DspTab>('dsp');
 
-  /** Status of the visible tab, for the device card. */
-  readonly loading = computed(() => this.tab() === 'dsp' ? this.dsp.loading() : this.equalizer.loading());
-  readonly saving = computed(() => this.tab() === 'dsp' ? this.dsp.saving() : this.equalizer.saving());
-  readonly error = computed(() => this.tab() === 'dsp' ? this.dsp.error() : this.equalizer.error());
-  readonly connected = computed(() => this.tab() === 'dsp' ? !!this.dsp.settings() : !!this.equalizer.schema());
+  /** Status for the device card: loading/connected of the visible tab; saving/error are device-wide. */
+  readonly loading = computed(() => this.tab() === 'dsp' ? this.flows.loading() : this.equalizer.loading());
+  readonly connected = computed(() => this.tab() === 'dsp' ? !!this.flows.settings() : !!this.equalizer.schema());
 
   constructor() {
     effect(() => {
@@ -53,9 +53,11 @@ export class Esp32DspComponent {
   }
 
   connect(ip: string): void {
+    this.flows.reset();
     this.equalizer.reset();
-    this.dsp.setDeviceIp(ip, false);
-    this.loadTab(true);
+    if (this.device.setDeviceIp(ip)) {
+      this.loadTab(true);
+    }
   }
 
   onTabChange(value: unknown): void {
@@ -68,8 +70,8 @@ export class Esp32DspComponent {
   /** Loads the visible tab's data (always when forced, otherwise only if not loaded yet). */
   private loadTab(force: boolean): void {
     if (this.tab() === 'dsp') {
-      if (force || !this.dsp.settings()) {
-        this.dsp.loadSettings().subscribe({ error: () => { /* shown in the device card */ } });
+      if (force || !this.flows.settings()) {
+        this.flows.loadSettings().subscribe({ error: () => { /* shown in the device card */ } });
       }
     } else if (force || !this.equalizer.schema()) {
       this.equalizer.reload();

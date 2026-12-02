@@ -1,22 +1,6 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, OnDestroy, signal } from '@angular/core';
-import {
-  catchError,
-  concatMap,
-  defer,
-  EMPTY,
-  finalize,
-  map,
-  Observable,
-  of,
-  Subject,
-  Subscription,
-  switchMap,
-  tap,
-  throwError,
-  timeout,
-  TimeoutError,
-} from 'rxjs';
+import { catchError, finalize, map, Observable, of, switchMap, tap, timeout } from 'rxjs';
 import {
   buildValues,
   EQ_UI_MODE_KEY,
@@ -28,19 +12,25 @@ import {
   isGroupVisible,
   normalizeParamValue,
 } from '../model/louder-esp32-equalizer.model';
-import { ESP32_EQ_DEBOUNCE_MS, ESP32_EQ_TIMEOUT_MS, LouderEsp32EqService } from './louder-esp32-eq.service';
+import {
+  ESP32_DEBOUNCE_MS,
+  ESP32_TIMEOUT_MS,
+  Esp32ResponseFormatError,
+  LouderEsp32DeviceService,
+} from './louder-esp32-device.service';
 
 /**
- * 15-band EQ of a Louder-ESP32. Device address comes from LouderEsp32EqService (shared with the DSP flow tab).
+ * 15-band EQ of a Louder-ESP32:
+ * - read:  GET /api/eq/schema, then GET /api/eq/settings (fallback values only)
+ * - write: POST /api/eq/settings with `{ "<schema key>": value }`
  *
- * Like the device's own UI, values are written when a control is released, one `POST /api/eq/settings`
- * with a single key per change. All requests to the device (reads and writes) go through one queue,
- * one at a time, because the ESP32's HTTP server is easily overwhelmed.
+ * Like the device's own UI, values are written when a control is released (knobs: debounced).
+ * Requests go through LouderEsp32DeviceService (one queue for the whole device).
  */
 @Injectable({ providedIn: 'root' })
 export class LouderEsp32EqualizerService implements OnDestroy {
   private readonly http = inject(HttpClient);
-  private readonly device = inject(LouderEsp32EqService);
+  private readonly device = inject(LouderEsp32DeviceService);
 
   readonly schema = signal<EqSchema | null>(null);
   readonly settings = signal<EqRawSettings | null>(null);
@@ -52,43 +42,37 @@ export class LouderEsp32EqualizerService implements OnDestroy {
     (this.schema()?.groups ?? []).filter(group => isGroupVisible(group, this.uiMode())));
 
   readonly loading = signal(false);
-  readonly saving = computed(() => this.pendingWrites() > 0);
-  readonly error = signal<string | null>(null);
 
-  private readonly pendingWrites = signal(0);
   private readonly debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  private readonly queue$ = new Subject<Observable<unknown>>();
-  private readonly subscriptions = new Subscription();
-
-  constructor() {
-    this.subscriptions.add(
-      this.queue$.pipe(concatMap(job => job.pipe(catchError(() => EMPTY)))).subscribe()
-    );
-  }
 
   ngOnDestroy(): void {
-    this.debounceTimers.forEach(timer => clearTimeout(timer));
-    this.subscriptions.unsubscribe();
+    this.clearTimers();
   }
 
-  private get baseUrl(): string {
-    return this.device.baseUrl();
+  /** Forgets the loaded equalizer and pending knob writes (e.g. when switching to another device). */
+  reset(): void {
+    this.clearTimers();
+    this.schema.set(null);
+    this.settings.set(null);
+    this.values.set({});
   }
 
-  /** Loads schema, then settings (sequentially). Settings are only a fallback, so their failure is tolerated. */
+  /**
+   * Queues: schema, then settings (one after the other, never in parallel).
+   * Settings are only a fallback for values, so their failure is tolerated.
+   */
   load(): Observable<EqSchema> {
-    return defer(() => {
+    return this.device.request('load the equalizer', baseUrl => {
       this.loading.set(true);
-      return this.http.get<unknown>(`${this.baseUrl}/api/eq/schema`).pipe(
-        timeout(ESP32_EQ_TIMEOUT_MS),
+      return this.http.get<unknown>(`${baseUrl}/api/eq/schema`).pipe(
         map(body => {
           if (!isEqSchema(body)) {
-            throw new UnexpectedEqResponseError();
+            throw new Esp32ResponseFormatError('an equalizer schema');
           }
           return body;
         }),
-        switchMap(schema => this.http.get<unknown>(`${this.baseUrl}/api/eq/settings`).pipe(
-          timeout(ESP32_EQ_TIMEOUT_MS),
+        switchMap(schema => this.http.get<unknown>(`${baseUrl}/api/eq/settings`).pipe(
+          timeout(ESP32_TIMEOUT_MS),
           map(body => (isEqRawSettings(body) ? body : null)),
           catchError(err => {
             console.warn('LouderEsp32EqualizerService: settings not available, using schema values only', err);
@@ -100,28 +84,16 @@ export class LouderEsp32EqualizerService implements OnDestroy {
           this.schema.set(schema);
           this.settings.set(settings);
           this.values.set(buildValues(schema, settings));
-          this.error.set(null);
         }),
         map(({ schema }) => schema),
-        catchError(err => this.handleError(err, 'load the equalizer')),
         finalize(() => this.loading.set(false)),
       );
-    });
+    }, { timeoutMs: 2 * ESP32_TIMEOUT_MS });
   }
 
-  /** Loads through the request queue, so it never overlaps with writes. */
+  /** Fire-and-forget load (errors are shown through the device's `error`). */
   reload(): void {
-    this.queue$.next(this.load());
-  }
-
-  /** Clears loaded data (e.g. when switching to another device). */
-  reset(): void {
-    this.debounceTimers.forEach(timer => clearTimeout(timer));
-    this.debounceTimers.clear();
-    this.schema.set(null);
-    this.settings.set(null);
-    this.values.set({});
-    this.error.set(null);
+    this.load().subscribe({ error: () => { /* surfaced via device.error() */ } });
   }
 
   /** Local-only update while dragging (no request). */
@@ -139,7 +111,8 @@ export class LouderEsp32EqualizerService implements OnDestroy {
     }
     const next = param.type === 'enum' ? Math.round(value) : normalizeParamValue(param, value);
     this.values.update(values => ({ ...values, [param.key]: next }));
-    this.enqueueWrite(param.key, next);
+    this.device.request('save the equalizer setting', baseUrl =>
+      this.http.post(`${baseUrl}/api/eq/settings`, { [param.key]: next }, { responseType: 'text' }), { write: true });
     if (param.key === EQ_UI_MODE_KEY) {
       this.reload();
     }
@@ -147,7 +120,7 @@ export class LouderEsp32EqualizerService implements OnDestroy {
 
   /**
    * For controls that report every step while dragging (rotary knob): shows the value at once and writes
-   * it once the control has been still for ESP32_EQ_DEBOUNCE_MS.
+   * it once the control has been still for ESP32_DEBOUNCE_MS.
    */
   setValueDebounced(param: EqSchemaParam, value: number): void {
     this.previewValue(param, value);
@@ -158,7 +131,7 @@ export class LouderEsp32EqualizerService implements OnDestroy {
       if (typeof latest === 'number') {
         this.commitValue(param, latest);
       }
-    }, ESP32_EQ_DEBOUNCE_MS));
+    }, ESP32_DEBOUNCE_MS));
   }
 
   /** Resets every non-default parameter of a group (e.g. flatten all bands), one write each. */
@@ -170,40 +143,8 @@ export class LouderEsp32EqualizerService implements OnDestroy {
     }
   }
 
-  private enqueueWrite(key: string, value: number): void {
-    this.pendingWrites.update(n => n + 1);
-    this.queue$.next(defer(() =>
-      this.http.post(`${this.baseUrl}/api/eq/settings`, { [key]: value }, { responseType: 'text' })
-    ).pipe(
-      timeout(ESP32_EQ_TIMEOUT_MS),
-      tap(() => this.error.set(null)),
-      catchError(err => this.handleError(err, 'save the equalizer setting')),
-      finalize(() => this.pendingWrites.update(n => n - 1)),
-    ));
-  }
-
-  private handleError(err: unknown, action: string): Observable<never> {
-    const ip = this.device.deviceIp();
-    let message: string;
-    if (err instanceof UnexpectedEqResponseError) {
-      message = `Device ${ip} answered, but not with an equalizer schema.`;
-    } else if (err instanceof TimeoutError) {
-      message = `Device ${ip} did not respond within ${ESP32_EQ_TIMEOUT_MS / 1000}s. Could not ${action}.`;
-    } else if (err instanceof HttpErrorResponse && err.status === 0) {
-      message = `Device ${ip} is not reachable. Could not ${action}.`;
-    } else if (err instanceof HttpErrorResponse) {
-      message = `Could not ${action} (HTTP ${err.status}${err.statusText ? ' ' + err.statusText : ''}).`;
-    } else {
-      message = `Could not ${action}.`;
-    }
-    console.error('LouderEsp32EqualizerService:', message, err);
-    this.error.set(message);
-    return throwError(() => err);
-  }
-}
-
-class UnexpectedEqResponseError extends Error {
-  constructor() {
-    super('Unexpected equalizer response format');
+  private clearTimers(): void {
+    this.debounceTimers.forEach(timer => clearTimeout(timer));
+    this.debounceTimers.clear();
   }
 }

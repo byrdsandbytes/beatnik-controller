@@ -363,20 +363,23 @@ The device UI uses at least the keys `dspFlow`, the DSP flow parameters, `hostna
 
 | Code | Responsibility |
 |---|---|
-| `src/app/services/louder-esp32-eq.service.ts` | DSP flows: `GET /capabilities?tab=dsp`, `POST /post?param=dspFlow…` and `POST /post?param=<key>…`. Owns the device address. |
+| `src/app/services/louder-esp32-device.service.ts` | The device: address, web UI link, **the one request queue** for all requests, timeout, error messages, `saving`. |
+| `src/app/services/louder-esp32-dsp-flow.service.ts` | DSP flows: `GET /capabilities?tab=dsp`, `POST /post?param=dspFlow…` and `POST /post?param=<key>…`. |
 | `src/app/services/louder-esp32-equalizer.service.ts` | 15-band EQ: `GET /api/eq/schema`, then `GET /api/eq/settings`, then `POST /api/eq/settings`. |
-| `src/app/model/louder-esp32-eq.model.ts`, `louder-esp32-equalizer.model.ts` | Types, response checks, value lookup and group visibility rules. |
+| `src/app/model/louder-esp32-device.model.ts` | `isEsp32Host()`: detects ESP32 Snapcast clients (`os: "esp32"` / `arch: "xtensa"`). |
+| `src/app/model/louder-esp32-dsp-flow.model.ts`, `louder-esp32-equalizer.model.ts` | Types, response checks, value lookup and group visibility rules. |
 | `src/app/components/esp32-dsp/` | The complete UI (device header, DSP Flow and Equalizer tabs). Shown in the client details (`client-info`) for ESP32 clients, with the address reported by Snapcast. |
 | `src/app/pages/esp32-eq/` | Hidden developer route `/esp32-eq/<ip>[?tab=eq]` (not linked in the app, nothing saved). |
 
-Rules both services follow:
+Rules:
 
-- **One request at a time:** all requests to a device go through a queue, so a flow switch can't overtake a pending parameter write.
-- **Timeout:** 5 s per request.
+- **One request at a time, device-wide:** the DSP flow and equalizer services both send every request through `LouderEsp32DeviceService.request()`. Requests run strictly one after another, so a flow switch can't overtake a pending parameter write, and a DSP flow write never overlaps an equalizer write.
+- **Requests stay with their device:** each request uses the address it was queued with, so switching devices never redirects a pending write.
+- **Timeout:** 5 s per request (10 s for the equalizer load, which reads schema and settings).
 - **Writes:**
   - **DSP flows:** slider writes are debounced by 300 ms, and a flow switch is sent right away.
-  - **Equalizer:** values are written when the slider is released.
+  - **Equalizer:** faders write when released; knobs write debounced by 300 ms.
   - **Both:** the UI updates immediately, and replies don't overwrite what the user is dragging.
-- **Response checks:** each response is checked before use (`isEqSettings`, `isEqSchema`). A wrong format shows an error instead of breaking the page.
+- **Response checks:** each response is checked before use (`isDspFlowSettings`, `isEqSchema`). A wrong format shows an error instead of breaking the page.
 
-Tests: `louder-esp32-eq.service.spec.ts` and `louder-esp32-equalizer.service.spec.ts` (fixtures taken from a real device).
+Tests: `louder-esp32-device.service.spec.ts`, `louder-esp32-dsp-flow.service.spec.ts` and `louder-esp32-equalizer.service.spec.ts` (fixtures taken from a real device).

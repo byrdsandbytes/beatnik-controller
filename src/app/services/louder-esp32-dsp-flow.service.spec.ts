@@ -1,13 +1,14 @@
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { cloneEqSettings, EqSettings, getActiveFlow, isEqSettings, isEsp32Host } from '../model/louder-esp32-eq.model';
-import { ESP32_EQ_DEBOUNCE_MS, LouderEsp32EqService } from './louder-esp32-eq.service';
+import { cloneDspFlowSettings, DspFlowSettings, getActiveFlow, isDspFlowSettings } from '../model/louder-esp32-dsp-flow.model';
+import { ESP32_DEBOUNCE_MS, LouderEsp32DeviceService } from './louder-esp32-device.service';
+import { LouderEsp32DspFlowService } from './louder-esp32-dsp-flow.service';
 
 const BASE = 'http://192.168.1.72';
 
 /** Response of GET /capabilities?tab=dsp, as captured from a real device. */
-function fixture(): EqSettings {
+function fixture(): DspFlowSettings {
   return {
     active_flow: 4,
     flows: [
@@ -46,8 +47,9 @@ const isWrite = (param: string, value?: string) => (req: HttpRequest<unknown>) =
 
 const anyWrite = (req: HttpRequest<unknown>) => req.method === 'POST' && req.url === `${BASE}/post`;
 
-describe('LouderEsp32EqService', () => {
-  let service: LouderEsp32EqService;
+describe('LouderEsp32DspFlowService', () => {
+  let service: LouderEsp32DspFlowService;
+  let device: LouderEsp32DeviceService;
   let http: HttpTestingController;
 
   function load(settings: unknown = fixture()): void {
@@ -60,7 +62,8 @@ describe('LouderEsp32EqService', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    service = TestBed.inject(LouderEsp32EqService);
+    service = TestBed.inject(LouderEsp32DspFlowService);
+    device = TestBed.inject(LouderEsp32DeviceService);
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -72,7 +75,7 @@ describe('LouderEsp32EqService', () => {
     load();
 
     expect(service.activeFlow()?.id).toBe('dspfBassBoost');
-    expect(service.error()).toBeNull();
+    expect(device.error()).toBeNull();
     expect(service.loading()).toBeFalse();
   });
 
@@ -82,17 +85,7 @@ describe('LouderEsp32EqService', () => {
 
     expect(service.settings()).toBeNull();
     expect(service.activeFlow()).toBeNull();
-    expect(service.error()).toContain('not with DSP flows');
-  });
-
-  it('links to the device web UI and follows device changes', () => {
-    expect(service.nativeDspUiUrl()).toBe('http://192.168.1.72/');
-
-    service.setDeviceIp('http://10.0.0.5/');
-
-    expect(service.deviceIp()).toBe('10.0.0.5');
-    expect(service.nativeDspUiUrl()).toBe('http://10.0.0.5/');
-    http.expectOne(req => req.url === 'http://10.0.0.5/capabilities').flush(fixture());
+    expect(device.error()).toContain('not with DSP flows');
   });
 
   it('switches the flow right away with POST /post?param=dspFlow, without a body', () => {
@@ -104,7 +97,7 @@ describe('LouderEsp32EqService', () => {
     const req = http.expectOne(isWrite('dspFlow', '5'));
     expect(req.request.body).toBeNull();
     req.flush('OK');
-    expect(service.saving()).toBeFalse();
+    expect(device.saving()).toBeFalse();
   });
 
   it('collapses rapid slider changes into one debounced write with the final clamped value', fakeAsync(() => {
@@ -119,7 +112,7 @@ describe('LouderEsp32EqService', () => {
     expect(getActiveFlow(service.settings())!.parameters[1].current).toBe(18);
     http.expectNone(anyWrite);
 
-    tick(ESP32_EQ_DEBOUNCE_MS);
+    tick(ESP32_DEBOUNCE_MS);
 
     http.expectOne(isWrite('gain_1', '18')).flush('OK');
   }));
@@ -128,7 +121,7 @@ describe('LouderEsp32EqService', () => {
     load();
 
     service.updateParameter(5, 'gain_1', 3);
-    tick(ESP32_EQ_DEBOUNCE_MS);
+    tick(ESP32_DEBOUNCE_MS);
 
     http.expectNone(anyWrite);
     expect(service.settings()!.flows[1].parameters[1].current).toBe(6);
@@ -144,7 +137,7 @@ describe('LouderEsp32EqService', () => {
     http.expectOne(isWrite('gain_1', '10')).flush('OK');
     http.expectOne(isWrite('dspFlow', '5')).flush('OK');
 
-    tick(ESP32_EQ_DEBOUNCE_MS);
+    tick(ESP32_DEBOUNCE_MS);
     http.expectNone(anyWrite);
   }));
 
@@ -164,47 +157,38 @@ describe('LouderEsp32EqService', () => {
     load();
 
     service.updateParameter(4, 'gain_1', 10);
-    tick(ESP32_EQ_DEBOUNCE_MS);
+    tick(ESP32_DEBOUNCE_MS);
     http.expectOne(isWrite('gain_1', '10')).error(new ProgressEvent('error'));
 
-    expect(service.error()).toContain('not reachable');
-    expect(service.saving()).toBeFalse();
+    expect(device.error()).toContain('not reachable');
+    expect(device.saving()).toBeFalse();
 
     service.updateParameter(4, 'gain_1', 11);
-    tick(ESP32_EQ_DEBOUNCE_MS);
+    tick(ESP32_DEBOUNCE_MS);
     http.expectOne(isWrite('gain_1', '11')).flush('OK');
 
-    expect(service.error()).toBeNull();
+    expect(device.error()).toBeNull();
   }));
 });
 
-describe('louder-esp32-eq model helpers', () => {
+describe('louder-esp32-dsp-flow model helpers', () => {
   it('getActiveFlow returns null for missing settings or unknown flows', () => {
     expect(getActiveFlow(null)).toBeNull();
     expect(getActiveFlow({ ...fixture(), active_flow: 42 })).toBeNull();
   });
 
-  it('cloneEqSettings deep-clones parameters', () => {
+  it('cloneDspFlowSettings deep-clones parameters', () => {
     const original = fixture();
-    const clone = cloneEqSettings(original);
+    const clone = cloneDspFlowSettings(original);
     clone.flows[1].parameters[0].current = 999;
     expect(original.flows[1].parameters[0].current).toBe(150);
   });
 
-  it('isEqSettings accepts flows and rejects other formats', () => {
-    expect(isEqSettings(fixture())).toBeTrue();
-    expect(isEqSettings({ eq_mode: 6 })).toBeFalse();
-    expect(isEqSettings(null)).toBeFalse();
-    expect(isEqSettings({ active_flow: 1, flows: [{ name: 'x' }] })).toBeFalse();
+  it('isDspFlowSettings accepts flows and rejects other formats', () => {
+    expect(isDspFlowSettings(fixture())).toBeTrue();
+    expect(isDspFlowSettings({ eq_mode: 6 })).toBeFalse();
+    expect(isDspFlowSettings(null)).toBeFalse();
+    expect(isDspFlowSettings({ active_flow: 1, flows: [{ name: 'x' }] })).toBeFalse();
   });
 
-  it('isEsp32Host detects ESP32 Snapcast clients from their host info', () => {
-    // As reported by a Louder-ESP32 to the Snapcast server
-    expect(isEsp32Host({ arch: 'xtensa', os: 'esp32' })).toBeTrue();
-    expect(isEsp32Host({ arch: 'xtensa', os: '' })).toBeTrue();
-    expect(isEsp32Host({ arch: 'riscv32', os: 'ESP32-C3' })).toBeTrue();
-    // Beatnik Pi / other clients
-    expect(isEsp32Host({ arch: 'aarch64', os: 'Debian GNU/Linux 12 (bookworm)' })).toBeFalse();
-    expect(isEsp32Host(undefined)).toBeFalse();
-  });
 });
