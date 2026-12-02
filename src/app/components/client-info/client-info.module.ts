@@ -8,7 +8,7 @@ import { SoundcardPickerModule } from '../soundcard-picker/soundcard-picker.modu
 import { ChooseSpeakersModule } from '../choose-speakers/choose-speakers.module';
 
 import { HardwareInfoModule } from '../hardware-info/hardware-info-module';
-import { BeatnikDeviceUpdateModule } from '../../beatnik-device-update/beatnik-device-update-module';
+import { BeatnikDeviceUpdateModule } from '../beatnik-device-update/beatnik-device-update.module';
 
 @NgModule({
   declarations: [

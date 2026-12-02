@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { webSocket, WebSocketSubject, WebSocketSubjectConfig } from 'rxjs/webSocket';
 import {
@@ -16,11 +16,13 @@ import {
   timer,
   EMPTY,
   shareReplay,
+  combineLatest,
 } from 'rxjs';
 import { produce } from 'immer';
 import { Preferences } from '@capacitor/preferences';
 import { environment } from 'src/environments/environment';
 import { UserPreference } from '../enum/user-preference.enum';
+import { GroupOrderService, applyGroupOrder } from './group-order.service';
 
 // --- Model Imports ---
 import {
@@ -331,7 +333,15 @@ export class SnapcastService implements OnDestroy {
   private readonly _state = new BehaviorSubject<SnapCastServerStatusResponse | null>(null);
 
   // --- Public Observables ---
-  public readonly state$ = this._state.asObservable();
+  // Server state with the user's group order applied (display order only; Snapcast has no ordering).
+  private readonly groupOrder = inject(GroupOrderService);
+  public readonly state$: Observable<SnapCastServerStatusResponse | null> = combineLatest([
+    this._state,
+    this.groupOrder.order$,
+  ]).pipe(
+    map(([state, order]) => applyGroupOrder(state, order)),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
   public readonly isConnected$: Observable<boolean>;
   
   public readonly groups$ = this.state$.pipe(
@@ -381,6 +391,9 @@ export class SnapcastService implements OnDestroy {
       const pref = await Preferences.get({ key: UserPreference.SERVER_URL });
       if (pref.value) finalHost = pref.value;
     }
+
+    // Load the user's group order for this server before state arrives.
+    await this.groupOrder.load(finalHost);
 
     const wsUrl = `ws://${finalHost}:${port}/jsonrpc`;
     
