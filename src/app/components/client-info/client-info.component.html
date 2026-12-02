@@ -248,9 +248,7 @@
   <app-beatnik-device-update *ngIf="deviceHost" [host]="deviceHost" [lockHost]="true"></app-beatnik-device-update>
 </ng-container>
 <ng-container *ngIf="segment === 'esp32-dsp'">
-  <div class="container">
-    <app-esp32-dsp *ngIf="deviceHost; else noEsp32Host" [host]="deviceHost" [lockHost]="true"></app-esp32-dsp>
-  </div>
+  <app-esp32-dsp *ngIf="deviceHost; else noEsp32Host" [host]="deviceHost" [lockHost]="true"></app-esp32-dsp>
   <ng-template #noEsp32Host>
     <ion-item lines="none" color="light">
       <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>

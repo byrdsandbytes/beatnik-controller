@@ -1,7 +1,6 @@
+<!-- Same structure as CamillaDSP: stacked header + toolbar + card blocks, full width, no gaps -->
 <app-esp32-device-card [loading]="loading()" [saving]="saving()" [connected]="connected()" [error]="error()"
   [lockHost]="lockHost()" (connect)="connect($event)"></app-esp32-device-card>
-
-<div class="section-gap"></div>
 
 <ion-toolbar class="console-toolbar" color="primary">
   <ion-segment slot="start" class="console-segment" [value]="tab()" (ionChange)="onTabChange($event.detail.value)">
@@ -13,8 +12,6 @@
     </ion-segment-button>
   </ion-segment>
 </ion-toolbar>
-
-<div class="section-gap"></div>
 
 @if (tab() === 'dsp') {
   <app-esp32-eq-panel></app-esp32-eq-panel>

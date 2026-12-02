@@ -1,4 +1,6 @@
 @if (eq.settings(); as settings) {
+<div class="row g-0">
+<div class="col col-12 col-lg-6 console-col">
   <!-- Flow selector -->
   <ion-list-header color="primary">
     <ion-label>DSP Flow</ion-label>
@@ -17,9 +19,9 @@
       }
     </ion-radio-group>
   </ion-card>
+</div>
 
-  <div class="section-gap"></div>
-
+<div class="col col-12 col-lg-6 console-col">
   <!-- Parameters of the active flow -->
   @if (eq.activeFlow(); as flow) {
     <ion-list-header color="primary">
@@ -98,4 +100,6 @@
       </ion-item>
     </ion-card>
   }
+</div>
+</div>
 }

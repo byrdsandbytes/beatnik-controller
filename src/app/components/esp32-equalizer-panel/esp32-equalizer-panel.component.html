@@ -1,9 +1,7 @@
 @if (eq.schema()) {
-  @for (group of eq.visibleGroups(); track group.name; let first = $first) {
-    @if (!first) {
-      <div class="section-gap"></div>
-    }
-
+<div class="row g-0">
+  @for (group of eq.visibleGroups(); track group.name) {
+  <div class="col col-12 console-col" [class.col-lg-6]="group.layout !== 'eq-bands'">
     <ion-list-header color="primary" [class.collapsible]="group.collapsible" (click)="toggle(group)">
       <ion-label>{{ group.name }}</ion-label>
       @if (group.layout === 'eq-bands') {
@@ -117,7 +115,9 @@
         }
       </ion-card>
     }
+  </div>
   }
+</div>
 
   @if (eq.uiMode() === 0) {
     <ion-card color="primary" class="ion-no-margin off-hint">

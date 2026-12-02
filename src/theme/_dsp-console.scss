@@ -104,7 +104,13 @@
     color: var(--ion-color-primary-contrast);
   }
 
-  .section-gap {
-    height: 16px;
+  // Two-column layout: the last card of a column fills its height, so columns end level (no holes).
+  .console-col {
+    display: flex;
+    flex-direction: column;
+
+    > ion-card:last-of-type {
+      flex: 1;
+    }
   }
 }
