@@ -1,0 +1,6 @@
+@use 'src/theme/dsp-console' as console;
+
+:host {
+  display: block;
+  @include console.dsp-console;
+}

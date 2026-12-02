@@ -8,10 +8,14 @@ import { Client } from 'src/app/model/snapcast.model';
 import { BeatnikHardwareService, HardwareStatus } from 'src/app/services/beatnik-hardware.service';
 import { BeatnikSnapcastService, SnapcastActionResponse } from 'src/app/services/beatnik-snapcast.service';
 import { HostAddressService } from 'src/app/services/host-address.service';
+import { isEsp32Host } from 'src/app/model/louder-esp32-eq.model';
 import { ChooseSpeakersComponent } from '../choose-speakers/choose-speakers.component';
 import { SoundcardPickerComponent } from '../soundcard-picker/soundcard-picker.component';
 
-type Segment = 'details' | 'soundcard' | 'camilla-dsp' | 'settings' | 'update';
+type Segment = 'details' | 'soundcard' | 'camilla-dsp' | 'settings' | 'update' | 'esp32-dsp';
+
+/** Tabs available for ESP32 clients (no Beatnik API on the device). */
+const ESP32_SEGMENTS: Segment[] = ['esp32-dsp', 'details'];
 type Action = 'refreshSnapcast' | 'enableSnapcast' | 'disableSnapcast' | 'restartSnapcast' | 'restartSnapcastClient' | 'reboot';
 type ToastColor = 'success' | 'danger' | 'warning' | 'primary';
 
@@ -41,6 +45,8 @@ export class ClientInfoComponent implements OnChanges {
   @Input() host?: string;
 
   segment: Segment = 'camilla-dsp';
+  /** ESP32 Snapcast client (e.g. Louder-ESP32): shows the ESP32 DSP instead of the Beatnik-Pi tabs. */
+  isEsp32 = false;
   deviceHost = '';
   camillaDspUrl = '';
 
@@ -66,6 +72,9 @@ export class ClientInfoComponent implements OnChanges {
   }
 
   async ngOnChanges(changes: SimpleChanges) {
+    if (changes['client']) {
+      this.updateDeviceType();
+    }
     if (changes['host'] || changes['client']) {
       await this.updateDevice();
     }
@@ -74,6 +83,16 @@ export class ClientInfoComponent implements OnChanges {
   onSegmentChange(event: CustomEvent) {
     this.segment = event.detail.value as Segment;
     this.loadSegmentData();
+  }
+
+  // Picks the tabs for the kind of device and keeps the current tab if it exists there
+  private updateDeviceType() {
+    this.isEsp32 = isEsp32Host(this.client?.host);
+    if (this.isEsp32 && !ESP32_SEGMENTS.includes(this.segment)) {
+      this.segment = 'esp32-dsp';
+    } else if (!this.isEsp32 && this.segment === 'esp32-dsp') {
+      this.segment = 'camilla-dsp';
+    }
   }
 
   // Resolves the device address and resets everything that depends on it, but only when it actually changed
@@ -93,7 +112,8 @@ export class ClientInfoComponent implements OnChanges {
 
   // Data is fetched lazily, only for the visible tab and only if it isn't loaded yet
   private loadSegmentData() {
-    if (!this.deviceHost) {
+    // ESP32 devices have no Beatnik API; their DSP component loads its own data.
+    if (!this.deviceHost || this.isEsp32) {
       return;
     }
     if (this.segment === 'soundcard' && !this.hardware.data && !this.hardware.error && !this.hardware.loading) {

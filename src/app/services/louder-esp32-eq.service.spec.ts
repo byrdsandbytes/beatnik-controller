@@ -1,7 +1,7 @@
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { cloneEqSettings, EqSettings, getActiveFlow, isEqSettings } from '../model/louder-esp32-eq.model';
+import { cloneEqSettings, EqSettings, getActiveFlow, isEqSettings, isEsp32Host } from '../model/louder-esp32-eq.model';
 import { ESP32_EQ_DEBOUNCE_MS, LouderEsp32EqService } from './louder-esp32-eq.service';
 
 const BASE = 'http://192.168.1.72';
@@ -196,5 +196,15 @@ describe('louder-esp32-eq model helpers', () => {
     expect(isEqSettings({ eq_mode: 6 })).toBeFalse();
     expect(isEqSettings(null)).toBeFalse();
     expect(isEqSettings({ active_flow: 1, flows: [{ name: 'x' }] })).toBeFalse();
+  });
+
+  it('isEsp32Host detects ESP32 Snapcast clients from their host info', () => {
+    // As reported by a Louder-ESP32 to the Snapcast server
+    expect(isEsp32Host({ arch: 'xtensa', os: 'esp32' })).toBeTrue();
+    expect(isEsp32Host({ arch: 'xtensa', os: '' })).toBeTrue();
+    expect(isEsp32Host({ arch: 'riscv32', os: 'ESP32-C3' })).toBeTrue();
+    // Beatnik Pi / other clients
+    expect(isEsp32Host({ arch: 'aarch64', os: 'Debian GNU/Linux 12 (bookworm)' })).toBeFalse();
+    expect(isEsp32Host(undefined)).toBeFalse();
   });
 });

@@ -1,9 +1,3 @@
-@use 'src/theme/dsp-console' as console;
-
-:host {
-  @include console.dsp-console;
-}
-
 .container {
   padding: 0 16px;
 }

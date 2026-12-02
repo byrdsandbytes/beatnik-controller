@@ -18,6 +18,8 @@ export class Esp32DeviceCardComponent {
   readonly saving = input(false);
   readonly connected = input(false);
   readonly error = input<string | null>(null);
+  /** Address comes from elsewhere (e.g. Snapcast) and is shown read-only. */
+  readonly lockHost = input(false);
 
   /** Emits the entered address when the user taps connect / refresh. */
   readonly connect = output<string>();

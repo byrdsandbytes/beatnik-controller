@@ -9,9 +9,9 @@
 <ion-card color="primary" class="ion-no-margin">
   <ion-item color="primary" lines="none">
     <ion-input label="Address" labelPlacement="stacked" placeholder="192.168.1.72" inputmode="url" autocapitalize="off"
-      [(ngModel)]="ipInput" (keyup.enter)="submit()"></ion-input>
+      [readonly]="lockHost()" [(ngModel)]="ipInput" (keyup.enter)="submit()"></ion-input>
     <ion-button slot="end" class="console-button" fill="outline" size="small" (click)="submit()" [disabled]="loading()"
-      aria-label="Connect">
+      [attr.aria-label]="lockHost() ? 'Reload' : 'Connect'">
       <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
     </ion-button>
   </ion-item>
