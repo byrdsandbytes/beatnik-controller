@@ -35,6 +35,8 @@ import {
   Volume,
   StreamLoopStatus,
   StreamControlRpcPayloadParams,
+  StreamControlCommandType,
+  StreamControlCommandSpecificParams,
   StreamSetPropertyRpcPayloadParams,
   Server as SnapServerModel // Alias to avoid confusion with ServerDetail
 } from '../model/snapcast.model';
@@ -573,6 +575,11 @@ export class SnapcastService implements OnDestroy {
 
   public deleteServerClient(id: string) {
     return this.socket.request('Server.DeleteClient', { id });
+  }
+
+  /** Playback control of a stream source (only works if the stream reports `canControl`). */
+  public controlStream(id: string, command: StreamControlCommandType, params?: StreamControlCommandSpecificParams) {
+    return this.socket.request('Stream.Control', params ? { id, command, params } : { id, command });
   }
 
   public setStreamProperty(id: string, property: string, value: any) {

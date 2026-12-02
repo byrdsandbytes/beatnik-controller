@@ -1,0 +1,244 @@
+// Dark sections in the style of the CamillaDSP panel (uppercase headers, flat primary cards).
+ion-card {
+  box-shadow: none;
+  border: 1px solid var(--ion-background-color);
+}
+
+ion-list-header {
+  border-radius: 8px 8px 0 0;
+  border: 1px solid var(--ion-background-color);
+
+  ion-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+}
+
+// Values on primary cards: keep the card's contrast colour in both modes.
+ion-card ion-note {
+  color: var(--ion-color-primary-contrast);
+  font-size: 0.85rem;
+}
+
+// Uncoloured clear/outline buttons default to primary, invisible on primary cards.
+.console-button {
+  --color: var(--ion-color-primary-contrast);
+  --border-color: var(--ion-color-primary-contrast);
+}
+
+// Two-column layout: the last card of a column fills its height.
+.console-col {
+  display: flex;
+  flex-direction: column;
+
+  > ion-card:last-of-type {
+    flex: 1;
+  }
+}
+
+// --- Now playing ---
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 20px;
+  text-align: center;
+
+  &.idle .cover {
+    filter: grayscale(0.6);
+    opacity: 0.7;
+  }
+}
+
+.cover-wrap {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1 / 1;
+  margin-bottom: 20px;
+}
+
+.cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  background: rgba(var(--ion-color-primary-contrast-rgb), 0.08);
+}
+
+.hero-info {
+  width: 100%;
+  max-width: 420px;
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ion-color-medium);
+
+  ion-icon {
+    font-size: 1rem;
+    color: var(--ion-color-primary-contrast);
+  }
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--ion-color-primary-contrast-rgb), 0.25);
+  color: var(--ion-color-medium);
+
+  &.playing {
+    color: var(--ion-color-primary-contrast);
+    border-color: var(--ion-color-success);
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ion-color-medium);
+  }
+}
+
+.meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+
+  i {
+    display: block;
+    width: 2px;
+    height: 100%;
+    background: var(--ion-color-success);
+    transform-origin: bottom;
+    animation: meter 0.9s ease-in-out infinite alternate;
+
+    &:nth-child(2) { animation-delay: -0.3s; }
+    &:nth-child(3) { animation-delay: -0.6s; }
+  }
+}
+
+@keyframes meter {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ion-color-primary-contrast);
+
+  &.muted {
+    color: var(--ion-color-medium);
+    font-weight: 400;
+  }
+}
+
+.artist {
+  margin: 0 0 2px;
+  font-size: 0.95rem;
+  color: var(--ion-color-primary-contrast);
+}
+
+.album {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.play-button {
+  --background: var(--ion-color-primary-contrast);
+  --color: var(--ion-color-primary);
+  --background-activated: var(--ion-color-medium);
+  width: 56px;
+  height: 56px;
+}
+
+// --- Rooms / details ---
+ion-item.offline {
+  opacity: 0.55;
+}
+
+ion-item h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+ion-item p {
+  font-size: 0.75rem;
+  color: var(--ion-color-medium);
+}
+
+.detail-value {
+  max-width: 60%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.raw-json {
+  padding: 0 16px 16px;
+
+  pre {
+    margin: 0;
+    font-size: 0.7rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ion-color-primary-contrast);
+  }
+}
+
+.extras {
+  padding-top: 16px;
+}
+
+.hof-bar-container {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.hof-bar-logo {
+  max-width: 40%;
+}
+
+.bottom-padding {
+  height: 120px;
+}
