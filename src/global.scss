@@ -127,3 +127,41 @@ ion-alert .alert-button.ion-focused {
 ion-alert .alert-button {
   -webkit-tap-highlight-color: transparent !important;
 }
+
+// Action sheets: always dark (primary), also in light mode, to match the dark player toolbar.
+// Ionic sets these variables on `.sc-ion-action-sheet-{mode}-h` (one class), so we need
+// element + mode class to win: `ion-action-sheet.ios` / `ion-action-sheet.md`.
+ion-action-sheet.ios,
+ion-action-sheet.md {
+  --background: var(--ion-color-primary);
+  --color: rgba(var(--ion-color-primary-contrast-rgb), 0.6); // header / subheader
+  --button-color: var(--ion-color-primary-contrast);
+  --button-color-disabled: rgba(var(--ion-color-primary-contrast-rgb), 0.4);
+  --button-background: transparent;
+  --button-background-activated: var(--ion-color-primary-contrast);
+  --button-background-activated-opacity: 0.12;
+  --button-background-hover: var(--ion-color-primary-contrast);
+  --button-background-hover-opacity: 0.08;
+  --button-background-focused: var(--ion-color-primary-contrast);
+  --button-background-focused-opacity: 0.12;
+  --button-background-selected: var(--ion-color-primary-tint); // iOS cancel button
+  --button-background-selected-opacity: 1;
+
+  // Household switcher: highlight the active household.
+  .action-sheet-button.active-household {
+    font-weight: 600;
+  }
+}
+
+// iOS draws the separator lines as part of --button-background, in the page text color.
+ion-action-sheet.ios {
+  --button-background: linear-gradient(0deg,
+      rgba(var(--ion-color-primary-contrast-rgb), 0.12),
+      rgba(var(--ion-color-primary-contrast-rgb), 0.12) 50%,
+      transparent 50%) bottom / 100% 1px no-repeat transparent;
+}
+
+// MD only shows the selected background at opacity 0 by default; keep it that way there.
+ion-action-sheet.md {
+  --button-background-selected-opacity: 0;
+}
