@@ -11,4 +11,5 @@ export enum UserPreference {
     GROUP_ORDER = 'groupOrder',
     HOUSEHOLDS = 'households',
     ACTIVE_HOUSEHOLD_ID = 'activeHouseholdId',
+    ESP32_EQ_DEVICE_IP = 'esp32EqDeviceIp',
 }

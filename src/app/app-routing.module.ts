@@ -80,6 +80,10 @@ const routes: Routes = [
     ]
   },
   {
+    path: 'esp32-eq',
+    loadChildren: () => import('./pages/esp32-eq/esp32-eq.module').then(m => m.Esp32EqPageModule)
+  },
+  {
     path: 'zeroconf',
     loadChildren: () => import('./pages/zeroconf/zeroconf.module').then( m => m.ZeroconfPageModule)
   },

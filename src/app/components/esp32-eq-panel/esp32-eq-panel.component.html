@@ -1,0 +1,102 @@
+<!-- Device connection -->
+<ion-card class="eq-card">
+  <ion-card-header>
+    <ion-card-subtitle>Louder-ESP32 · TAS5805M</ion-card-subtitle>
+    <ion-card-title>DSP</ion-card-title>
+  </ion-card-header>
+  <ion-card-content>
+    <div class="connect-row">
+      <ion-input class="ip-input" label="Device" labelPlacement="stacked" placeholder="192.168.1.72"
+        inputmode="url" autocapitalize="off" [(ngModel)]="ipInput" (keyup.enter)="connect()"></ion-input>
+      <ion-button color="primary" (click)="connect()" [disabled]="eq.loading()">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </div>
+
+    <div class="status-row">
+      @if (eq.loading()) {
+        <ion-badge color="medium">Loading…</ion-badge>
+      } @else if (eq.saving()) {
+        <ion-badge color="warning">Saving…</ion-badge>
+      } @else if (eq.settings() && !eq.error()) {
+        <ion-badge color="success">Connected</ion-badge>
+      }
+      <a class="native-ui-link" [href]="eq.nativeDspUiUrl()" target="_blank" rel="noopener">
+        Device Web UI
+        <ion-icon name="open-outline"></ion-icon>
+      </a>
+    </div>
+
+    @if (eq.error(); as error) {
+      <ion-text color="danger">
+        <p class="error">{{ error }}</p>
+      </ion-text>
+    }
+  </ion-card-content>
+</ion-card>
+
+@if (eq.settings(); as settings) {
+  <!-- Flow selector -->
+  <ion-list class="flows">
+    <ion-list-header>
+      <ion-label>DSP Flow</ion-label>
+    </ion-list-header>
+    <ion-radio-group [value]="settings.active_flow" (ionChange)="onFlowChange($event.detail.value)">
+      @for (flow of settings.flows; track flow.enum_value) {
+        <ion-item>
+          <ion-radio [value]="flow.enum_value" justify="space-between">
+            <ion-label class="ion-text-wrap">
+              <h2>{{ flow.name }}</h2>
+              <p>{{ flow.description }}</p>
+            </ion-label>
+          </ion-radio>
+        </ion-item>
+      }
+    </ion-radio-group>
+  </ion-list>
+
+  <!-- Parameters of the active flow -->
+  @if (eq.activeFlow(); as flow) {
+    <ion-list class="parameters">
+      <ion-list-header>
+        <ion-label>{{ flow.name }}</ion-label>
+        @if (flow.parameters.length > 0) {
+          <ion-button fill="clear" size="small" (click)="resetFlow(flow.enum_value)">Reset Flow Defaults</ion-button>
+        }
+      </ion-list-header>
+
+      @if (flow.parameters.length === 0) {
+        <ion-item lines="none">
+          <ion-label class="ion-text-wrap">
+            <p>Direct pass-through active — no DSP filters applied.</p>
+          </ion-label>
+        </ion-item>
+      } @else {
+        @for (param of flow.parameters; track param.key) {
+          <ion-item lines="full" class="parameter">
+            <div class="parameter-body">
+              <div class="parameter-header">
+                <span class="parameter-name">{{ param.name }}</span>
+                <span class="parameter-value">{{ formatValue(param) }}</span>
+                <ion-button fill="clear" size="small" class="reset-param" [disabled]="isDefault(param)"
+                  (click)="resetParameter(flow.enum_value, param)" [attr.aria-label]="'Reset ' + param.name">
+                  <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+                </ion-button>
+              </div>
+              <ion-range [min]="param.min" [max]="param.max" [step]="param.step" [value]="param.current"
+                [attr.aria-label]="param.name" (ionInput)="onParameterInput(flow.enum_value, param, $event)"
+                (dblclick)="resetParameter(flow.enum_value, param)">
+                <ion-label slot="start" class="range-limit">{{ param.min }}</ion-label>
+                <ion-label slot="end" class="range-limit">{{ param.max }}</ion-label>
+              </ion-range>
+            </div>
+          </ion-item>
+        }
+      }
+    </ion-list>
+  } @else {
+    <ion-text color="warning">
+      <p class="ion-padding">Active flow {{ settings.active_flow }} is not in the device's flow list.</p>
+    </ion-text>
+  }
+}
