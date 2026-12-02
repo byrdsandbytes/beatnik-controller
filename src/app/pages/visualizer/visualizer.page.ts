@@ -15,6 +15,7 @@ export const VISUALIZER_MODES: { value: VisualizerMode; label: string }[] = [
   { value: 'lava', label: 'Lava' },
   { value: 'flower', label: 'Flower' },
   { value: 'waves', label: 'Waves' },
+  { value: 'rails', label: 'Rails' },
   { value: 'auto', label: 'Auto' },
 ];
 
@@ -26,7 +27,8 @@ const CONTROLS_TIMEOUT_MS = 3500;
 
 /**
  * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234`.
- * Scenes: Lava, Flower, Waves, or Auto (slow crossfading cycle). The choice is saved in the user preferences.
+ * Scenes: Lava, Flower, Waves, Rails (a train ride: drum hits become passing telegraph poles),
+ * or Auto (slow crossfading cycle). The choice is saved in the user preferences.
  */
 @Component({
   selector: 'app-visualizer',

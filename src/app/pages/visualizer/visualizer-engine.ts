@@ -1,4 +1,5 @@
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
+import { RailsScene } from './rails-scene';
 
 /**
  * Calm, level-driven visuals in the Beatnik style: a 60s/70s poster palette on the app's charcoal,
@@ -14,8 +15,8 @@ import { SignalLevels } from 'src/app/model/camilla-dsp.model';
  * so quiet music stays calmer than loud music and silence stays still).
  */
 
-export type VisualizerScene = 'lava' | 'flower' | 'waves';
-export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'flower', 'waves'];
+export type VisualizerScene = 'lava' | 'flower' | 'waves' | 'rails';
+export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'flower', 'waves', 'rails'];
 
 /** Beatnik / hippie poster palette (on charcoal). */
 export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
@@ -92,6 +93,11 @@ export function levelsToSample(levels: SignalLevels | null | undefined): LevelSa
 
 /** Minimum time between two beat ripples. */
 export const MIN_RIPPLE_INTERVAL_MS = 1600;
+/** Minimum time between two drum hits (Rails: one telegraph pole each). */
+export const MIN_DRUM_INTERVAL_MS = 400;
+/** Drum hit: the (adaptive) peak rises through this threshold. */
+const DRUM_THRESHOLD = 0.66;
+
 /** Crossfade between scenes. */
 export const SCENE_FADE_MS = 2500;
 const RIPPLE_LIFETIME_MS = 3200;
@@ -112,12 +118,18 @@ export class VisualizerEngine {
   private sceneChangedAt = -Infinity;
   private readonly ctx: CanvasRenderingContext2D;
   private grain: CanvasPattern | null = null;
+  /** Vignette + film grain, rendered once per size (full-screen gradients are expensive per frame). */
+  private overlay: HTMLCanvasElement | null = null;
   /** Normalised targets (0…1) from the latest level update. */
   private target = { left: 0, right: 0, peak: 0 };
   private readonly adaptive = { left: new AdaptiveLevel(), right: new AdaptiveLevel(), peak: new AdaptiveLevel(6, 4, 1.5, 0.2) };
   private lastSampleAt: number | null = null;
   private average = 0;
   private lastRipple = -Infinity;
+  private lastDrum = -Infinity;
+  private previousPeak = 0;
+  /** The train ride scene keeps its own world (track, poles, speed). */
+  readonly rails = new RailsScene();
   private ripples: Ripple[] = [];
   private time = 0;
   private lastFrame = 0;
@@ -156,6 +168,7 @@ export class VisualizerEngine {
     this.canvas.height = Math.max(1, Math.round(cssHeight * ratio));
     this.ctx.fillStyle = BACKGROUND;
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.overlay = this.renderOverlay();
   }
 
   /** A level update from CamillaDSP. `now` in ms (defaults to performance.now()). */
@@ -194,20 +207,31 @@ export class VisualizerEngine {
     ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
 
     // Background: soft motion blur; during a scene change the old picture fades out slowly.
-    const trail = { lava: 0.22, flower: 0.18, waves: 0.35 }[this.currentScene];
+    // (Rails paints the whole screen itself, so it only needs this while crossfading.)
+    const trail = { lava: 0.22, flower: 0.18, waves: 0.35, rails: 1 }[this.currentScene];
     ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = fadeIn < 1 ? Math.min(trail, 0.05) : trail;
-    ctx.fillStyle = BACKGROUND;
-    ctx.fillRect(0, 0, this.width, this.height);
+    if (fadeIn < 1 || this.currentScene !== 'rails') {
+      ctx.globalAlpha = fadeIn < 1 ? Math.min(trail, 0.05) : trail;
+      ctx.fillStyle = BACKGROUND;
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
 
     ctx.globalAlpha = fadeIn;
     switch (this.currentScene) {
       case 'flower': this.drawFlower(); break;
       case 'waves': this.drawWaves(); break;
+      case 'rails': {
+        const input = { level: this.level, left: this.energy.left, right: this.energy.right, time: this.time, calm: this.calm };
+        this.rails.update(dt, now, input);
+        this.rails.draw(ctx, this.width, this.height, now, input);
+        break;
+      }
       default: this.drawLava();
     }
     ctx.globalAlpha = 1;
-    this.drawRipples(now);
+    if (this.currentScene !== 'rails') {
+      this.drawRipples(now); // Rails shows the beats as passing telegraph poles instead
+    }
     this.drawFinish();
     ctx.restore();
   }
@@ -234,6 +258,14 @@ export class VisualizerEngine {
       this.ripples.push({ born: now, power: Math.min(1, this.target.peak) });
     }
     this.ripples = this.ripples.filter(r => now - r.born < RIPPLE_LIFETIME_MS);
+
+    // Drum hits: the adaptive peak rising through the threshold (a "hit", not just "loud")
+    const peak = this.target.peak;
+    if (peak >= DRUM_THRESHOLD && this.previousPeak < DRUM_THRESHOLD && now - this.lastDrum >= MIN_DRUM_INTERVAL_MS) {
+      this.lastDrum = now;
+      this.rails.onDrum(now, this.calm);
+    }
+    this.previousPeak = peak;
   }
 
   // --- scenes ---
@@ -369,11 +401,27 @@ export class VisualizerEngine {
     }
   }
 
-  /** Vignette and film grain for a printed-poster feel. */
+  /** Vignette and film grain for a printed-poster feel (cached overlay). */
   private drawFinish(): void {
-    const { ctx } = this;
+    if (this.overlay) {
+      this.ctx.drawImage(this.overlay, 0, 0, this.width, this.height);
+    }
+  }
+
+  private renderOverlay(): HTMLCanvasElement | null {
     const w = this.width;
     const h = this.height;
+    if (!w || !h) {
+      return null;
+    }
+    const overlay = document.createElement('canvas');
+    overlay.width = this.canvas.width;
+    overlay.height = this.canvas.height;
+    const ctx = overlay.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+    ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
     const vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
     vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
     vignette.addColorStop(1, 'rgba(0, 0, 0, 0.45)');
@@ -383,8 +431,8 @@ export class VisualizerEngine {
       ctx.globalAlpha = 0.035;
       ctx.fillStyle = this.grain;
       ctx.fillRect(0, 0, w, h);
-      ctx.globalAlpha = 1;
     }
+    return overlay;
   }
 
   private createGrain(): CanvasPattern | null {
