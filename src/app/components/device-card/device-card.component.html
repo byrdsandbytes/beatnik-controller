@@ -1,0 +1,50 @@
+<ion-card color="primary" class="device-card" [class.offline]="status() === 'offline'">
+  <!-- Upper part opens the room; the speaker chips below are their own links (no nested links). -->
+  <a class="body" [routerLink]="['/devices', group().id]" [attr.aria-label]="name() + ', ' + statusLabel()">
+    <div class="speaker-wrap">
+      <img class="speaker" [src]="speakerImage()" (error)="onImageError($event)"
+        [alt]="speakerModel() || 'Speaker'" loading="lazy">
+      @if (cover(); as cover) {
+        <img class="cover-badge" [src]="cover" alt="" aria-hidden="true">
+      }
+    </div>
+
+    <div class="info">
+      <div class="top-row">
+        <span class="stream-name">{{ streamLabel() }}</span>
+        <span class="status" [class.playing]="status() === 'playing'" [class.muted]="status() === 'muted'"
+          [class.offline]="status() === 'offline'">
+          @if (status() === 'playing') {
+            <span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>
+          } @else {
+            <span class="dot" aria-hidden="true"></span>
+          }
+          {{ statusLabel() }}
+        </span>
+      </div>
+
+      <h2 class="title">{{ name() }}</h2>
+      @if (nowPlaying()) {
+        <p class="now-playing">{{ nowPlaying() }}</p>
+      } @else {
+        <p class="now-playing muted">{{ sourceLabel() ? sourceLabel() + ' · ' : '' }}Nothing playing</p>
+      }
+      @if (speakerModel()) {
+        <p class="model">{{ speakerModel() }}</p>
+      }
+    </div>
+  </a>
+
+  <div class="clients">
+    @for (client of group().clients; track $index) {
+      <a class="client" [class.offline]="!client.connected" [routerLink]="['/clients', client.id]"
+        [attr.aria-label]="clientName(client) + ', volume ' + client.config.volume.percent + '%' + (client.connected ? '' : ', offline')">
+        <ion-icon [name]="client.config.volume.muted ? 'volume-mute-outline' : 'volume-medium-outline'" aria-hidden="true"></ion-icon>
+        <span class="client-name">{{ clientName(client) }}</span>
+        <span class="volume">{{ client.config.volume.percent }}%</span>
+      </a>
+    } @empty {
+      <span class="client none">No speakers</span>
+    }
+  </div>
+</ion-card>

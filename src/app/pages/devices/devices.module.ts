@@ -7,14 +7,14 @@ import { IonicModule } from '@ionic/angular';
 import { DevicesPageRoutingModule } from './devices-routing.module';
 
 import { DevicesPage } from './devices.page';
-import { SnapcastGroupPreviewModule } from 'src/app/components/snapcast-group-preview/snapcast-group-preview.module';
+import { DeviceCardComponent } from 'src/app/components/device-card/device-card.component';
 
 @NgModule({
   imports: [
     CommonModule,
     FormsModule,
     IonicModule,
-    SnapcastGroupPreviewModule,
+    DeviceCardComponent,
     DevicesPageRoutingModule
   ],
   declarations: [DevicesPage]

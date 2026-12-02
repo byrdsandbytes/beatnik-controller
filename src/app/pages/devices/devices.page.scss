@@ -1,20 +1,42 @@
+.device-grid {
+  padding: 0 16px;
+}
+
+.count {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ion-color-medium);
+}
+
+section + section {
+  margin-top: 8px;
+}
+
+.hint {
+  margin: 8px 16px 12px;
+  font-size: 0.8rem;
+  color: var(--ion-color-medium);
+}
+
+.reorder-card {
+  margin: 0 16px;
+  box-shadow: none;
+
+  ion-item h3 {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  ion-item p {
+    font-size: 0.75rem;
+    color: var(--ion-color-medium);
+  }
+
+  ion-reorder {
+    color: var(--ion-color-primary-contrast);
+  }
+}
+
 .bottom-padding {
   height: 160px;
-}
-ion-card-title {
-  font-size: 1.1rem;
-}
-
-.group-card-row {
-  display: flex;
-  align-items: center;
-}
-
-.group-thumb {
-  flex: 0 0 96px;
-}
-
-.group-card-text {
-  flex: 1;
-  min-width: 0;
 }
