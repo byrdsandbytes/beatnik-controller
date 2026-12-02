@@ -1,0 +1,95 @@
+.visualizer {
+  --background: #050408;
+  color: #f5f3e8;
+
+  &.hide-cursor {
+    cursor: none;
+  }
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hint {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(6vmin + var(--ion-safe-area-bottom, 0px));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: rgba(245, 243, 232, 0.75);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+// Overlay controls: same round style as the Now Playing fullscreen (the agreed exception to sharp corners).
+.controls {
+  position: fixed;
+  z-index: 3;
+  top: calc(2vmin + var(--ion-safe-area-top, 0px));
+  left: calc(2vmin + var(--ion-safe-area-left, 0px));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 4vmin);
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+
+  &.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.control {
+  margin: 0;
+  --color: #f5f3e8;
+  --background: rgba(0, 0, 0, 0.35);
+  --background-hover: rgba(0, 0, 0, 0.5);
+  --border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+
+.mode-picker {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.mode-option {
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f5f3e8;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+
+  &.active {
+    background: rgba(245, 243, 232, 0.9);
+    color: #0d0d0c;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f5f3e8;
+    outline-offset: 2px;
+  }
+}

@@ -13,4 +13,5 @@ export enum UserPreference {
     ACTIVE_HOUSEHOLD_ID = 'activeHouseholdId',
     NOW_PLAYING_COVER_ONLY = 'nowPlayingCoverOnly',
     NOW_PLAYING_BACKGROUND = 'nowPlayingBackground',
+    VISUALIZER_MODE = 'visualizerMode',
 }

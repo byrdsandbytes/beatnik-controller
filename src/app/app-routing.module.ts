@@ -129,6 +129,11 @@ const routes: Routes = [
     loadChildren: () => import('./pages/now-playing/now-playing.module').then(m => m.NowPlayingPageModule)
   },
   {
+    // Fullscreen music visualizer driven by CamillaDSP levels: /visualizer?url=ws://<device>:1234
+    path: 'visualizer',
+    loadChildren: () => import('./pages/visualizer/visualizer.module').then(m => m.VisualizerPageModule)
+  },
+  {
     path: 'full-scrren-dsp',
     loadChildren: () => import('./pages/full-scrren-dsp/full-scrren-dsp.module').then( m => m.FullScrrenDspPageModule)
   },

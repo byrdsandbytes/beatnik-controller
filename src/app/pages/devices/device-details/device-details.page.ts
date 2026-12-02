@@ -81,6 +81,16 @@ export class DeviceDetailsPage implements OnInit {
     }
   }
 
+  /** Fullscreen music visualizer driven by this room's CamillaDSP levels. */
+  async openVisualizer(): Promise<void> {
+    const ip = await this.hostAddressService.resolve(this.group?.clients[0]?.host);
+    if (!ip) {
+      console.error('DeviceDetailsPage: No client address available for the visualizer');
+      return;
+    }
+    this.router.navigate(['/visualizer'], { queryParams: { url: `ws://${ip}:1234` } });
+  }
+
   async openCamillaDspFullscreen(): Promise<void> {
     const ip = await this.hostAddressService.resolve(this.group?.clients[0]?.host);
     if (!ip) {

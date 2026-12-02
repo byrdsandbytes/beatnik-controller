@@ -1,8 +1,6 @@
 import { Component, HostListener, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
-import { StatusBar } from '@capacitor/status-bar';
 import { NavController } from '@ionic/angular';
 import { map, Observable } from 'rxjs';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
@@ -10,6 +8,7 @@ import { Group, Stream } from 'src/app/model/snapcast.model';
 import { artistText, groupName, isGroupOnline, sourceLabel, streamDuration, streamName } from 'src/app/model/stream-display';
 import { COVER_PLACEHOLDER, CoverDataService } from 'src/app/services/cover-data.service';
 import { FullscreenService } from 'src/app/services/fullscreen.service';
+import { KioskService } from 'src/app/services/kiosk.service';
 import { SnapcastService } from 'src/app/services/snapcast.service';
 
 interface NowPlayingView {
@@ -70,7 +69,6 @@ export class NowPlayingPage implements OnInit, OnDestroy {
   private clockTimer?: ReturnType<typeof setInterval>;
   private driftTimer?: ReturnType<typeof setInterval>;
   private controlsTimer?: ReturnType<typeof setTimeout>;
-  private wakeLock: { release(): Promise<void> } | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -78,6 +76,7 @@ export class NowPlayingPage implements OnInit, OnDestroy {
     private coverDataService: CoverDataService,
     private navController: NavController,
     readonly fullscreen: FullscreenService,
+    private kiosk: KioskService,
   ) { }
 
   ngOnInit(): void {
@@ -109,9 +108,7 @@ export class NowPlayingPage implements OnInit, OnDestroy {
     this.clockTimer = setInterval(() => this.now.set(new Date()), 10_000);
     this.driftTimer = setInterval(() => this.shiftContent(), DRIFT_INTERVAL_MS);
     this.revealControls();
-    this.requestWakeLock();
-    this.setStatusBarHidden(true);
-    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.kiosk.enter();
   }
 
   ionViewWillLeave(): void {
@@ -185,41 +182,10 @@ export class NowPlayingPage implements OnInit, OnDestroy {
     this.drift.set(`translate(${offset()}px, ${offset()}px)`);
   }
 
-  /** Keeps the screen on while the page is open (Screen Wake Lock API; silently unavailable elsewhere). */
-  private async requestWakeLock(): Promise<void> {
-    const wakeLockApi = (navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
-    if (!wakeLockApi || this.wakeLock) {
-      return;
-    }
-    try {
-      this.wakeLock = await wakeLockApi.request('screen');
-    } catch (err) {
-      console.warn('NowPlayingPage: screen wake lock not granted', err);
-    }
-  }
-
-  /** The browser releases the wake lock when the page is hidden; ask again when it comes back. */
-  private readonly onVisibilityChange = () => {
-    if (document.visibilityState === 'visible') {
-      this.wakeLock = null;
-      this.requestWakeLock();
-    }
-  };
-
-  private setStatusBarHidden(hidden: boolean): void {
-    if (!Capacitor.isNativePlatform()) {
-      return;
-    }
-    (hidden ? StatusBar.hide() : StatusBar.show()).catch(() => { /* not available on this platform */ });
-  }
-
   private cleanup(): void {
     clearInterval(this.clockTimer);
     clearInterval(this.driftTimer);
     clearTimeout(this.controlsTimer);
-    document.removeEventListener('visibilitychange', this.onVisibilityChange);
-    this.wakeLock?.release().catch(() => { /* already released */ });
-    this.wakeLock = null;
-    this.setStatusBarHidden(false);
+    this.kiosk.exit();
   }
 }
