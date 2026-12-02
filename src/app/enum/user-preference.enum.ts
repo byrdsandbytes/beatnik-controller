@@ -11,4 +11,6 @@ export enum UserPreference {
     GROUP_ORDER = 'groupOrder',
     HOUSEHOLDS = 'households',
     ACTIVE_HOUSEHOLD_ID = 'activeHouseholdId',
+    NOW_PLAYING_COVER_ONLY = 'nowPlayingCoverOnly',
+    NOW_PLAYING_BACKGROUND = 'nowPlayingBackground',
 }

@@ -74,6 +74,13 @@ export class DeviceDetailsPage implements OnInit {
     });
   }
 
+  /** Fullscreen cover + track info of this room, e.g. for a wall-mounted iPad. */
+  openNowPlayingFullscreen(): void {
+    if (this.id) {
+      this.router.navigate(['/now-playing', this.id]);
+    }
+  }
+
   async openCamillaDspFullscreen(): Promise<void> {
     const ip = await this.hostAddressService.resolve(this.group?.clients[0]?.host);
     if (!ip) {

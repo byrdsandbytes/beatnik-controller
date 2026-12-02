@@ -1,0 +1,367 @@
+// Fullscreen now playing for wall displays: always dark, cream text, cover-coloured ambience.
+.now-playing {
+  // Content colours per background (dark backgrounds: cream text; light: dark text).
+  --np-text-rgb: 245, 243, 232;
+  --np-cover-shadow: 0 3vmin 8vmin rgba(0, 0, 0, 0.55);
+  --background: #0d0d0c;
+  --color: rgb(var(--np-text-rgb));
+  color: rgb(var(--np-text-rgb));
+
+  &.hide-cursor {
+    cursor: none;
+  }
+}
+
+// --- backdrop ---
+.backdrop {
+  position: fixed;
+  inset: -12%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(70px) saturate(1.3) brightness(0.42);
+  transform: scale(1.1);
+  animation: fade-in 1.2s ease backwards; // backwards: don't pin opacity after the fade
+
+  &.no-cover {
+    background: radial-gradient(circle at 30% 30%, #2b2b29, #0d0d0c 70%);
+    filter: none;
+  }
+}
+
+// --- layout: landscape = cover left, text right; portrait = stacked ---
+.stage {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6vmin;
+  padding: 8vmin 7vmin;
+  transition: transform 4s ease-in-out;
+
+  @media (orientation: portrait) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.cover-frame {
+  flex: 0 0 auto;
+  width: min(64vh, 44vw);
+  aspect-ratio: 1 / 1;
+  position: relative;
+
+  @media (orientation: portrait) {
+    width: min(78vw, 52vh);
+  }
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0; // album art is always square
+  box-shadow: var(--np-cover-shadow);
+  animation: fade-in 0.9s ease backwards; // backwards: idle/placeholder opacity still applies
+  transition: filter 0.8s ease, opacity 0.8s ease;
+
+  .idle & {
+    filter: grayscale(0.5);
+    opacity: 0.75;
+  }
+
+  .offline & {
+    filter: grayscale(1);
+    opacity: 0.4;
+  }
+
+  // No cover: a quiet placeholder instead of the brightest thing on the wall.
+  // (Scoped to .stage so it outranks the .idle / .offline rules above.)
+  .stage &.placeholder {
+    opacity: 0.12;
+    box-shadow: none;
+    filter: grayscale(1);
+  }
+}
+
+.meta {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 46vw;
+
+  @media (orientation: portrait) {
+    flex: 0 0 auto;
+    max-width: 86vw;
+  }
+}
+
+.room {
+  margin: 0 0 2.2vmin;
+  font-size: clamp(0.8rem, 1.8vmin, 1.2rem);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(var(--np-text-rgb), 0.65);
+
+  .source {
+    font-weight: 400;
+  }
+}
+
+.title {
+  margin: 0 0 1.6vmin;
+  font-size: clamp(1.6rem, 5.4vmin, 4.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  &.muted {
+    font-weight: 400;
+    color: rgba(var(--np-text-rgb), 0.6);
+  }
+}
+
+.artist {
+  margin: 0 0 1vmin;
+  font-size: clamp(1rem, 3vmin, 2.2rem);
+  line-height: 1.25;
+}
+
+.album {
+  margin: 0;
+  font-size: clamp(0.85rem, 2.2vmin, 1.5rem);
+  color: rgba(var(--np-text-rgb), 0.6);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 1vmin;
+  margin: 3vmin 0 0;
+  font-size: clamp(0.75rem, 1.7vmin, 1.1rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(var(--np-text-rgb), 0.55);
+
+  &.playing {
+    color: rgb(var(--np-text-rgb));
+  }
+
+  .dot {
+    width: 0.9vmin;
+    height: 0.9vmin;
+    min-width: 6px;
+    min-height: 6px;
+    border-radius: 50%;
+    background: rgba(var(--np-text-rgb), 0.45);
+  }
+}
+
+.meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 1.6vmin;
+  min-height: 12px;
+
+  i {
+    display: block;
+    width: 3px;
+    height: 100%;
+    background: rgb(var(--np-text-rgb));
+    transform-origin: bottom;
+    animation: meter 0.9s ease-in-out infinite alternate;
+
+    &:nth-child(2) { animation-delay: -0.3s; }
+    &:nth-child(3) { animation-delay: -0.6s; }
+  }
+}
+
+// --- chrome ---
+.clock {
+  position: fixed;
+  z-index: 2;
+  top: calc(3vmin + var(--ion-safe-area-top, 0px));
+  right: calc(4vmin + var(--ion-safe-area-right, 0px));
+  font-size: clamp(0.9rem, 2.4vmin, 1.6rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(var(--np-text-rgb), 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  position: fixed;
+  z-index: 3;
+  top: calc(2vmin + var(--ion-safe-area-top, 0px));
+  left: calc(2vmin + var(--ion-safe-area-left, 0px));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap; // phones: the controls wrap instead of running off screen
+  max-width: calc(100vw - 4vmin - 90px); // keep clear of the clock
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+
+  &.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.control {
+  margin: 0; // ion-button adds vertical margins, which put it out of line with the picker
+  --color: #f5f3e8;
+  --background: rgba(0, 0, 0, 0.35);
+  --background-hover: rgba(0, 0, 0, 0.5);
+  // Exception to the app's sharp-corner concept: the floating overlay controls of this fullscreen view are round.
+  --border-radius: 50%;
+  width: 48px;
+  height: 48px;
+}
+
+// "Cover only" switch: a pill, filled while active.
+.mode-toggle {
+  --border-radius: 999px;
+  --padding-start: 14px;
+  --padding-end: 16px;
+  width: auto;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+
+  &.active {
+    --background: rgba(245, 243, 232, 0.9);
+    --background-hover: rgba(245, 243, 232, 1);
+    --color: #0d0d0c;
+  }
+}
+
+// --- Backgrounds (ambient = blurred cover backdrop, see .backdrop) ---
+.bg-dark {
+  --background: #1d1d1e;
+}
+
+.bg-black {
+  --background: #000;
+}
+
+// Light: the app's cream with dark text and a softer cover shadow.
+.bg-light {
+  --background: #f5f3e8;
+  --np-text-rgb: 29, 29, 30;
+  --np-cover-shadow: 0 2vmin 6vmin rgba(60, 52, 30, 0.25);
+
+  // Translucent dark controls look muddy on cream: use solid charcoal pills instead.
+  .control:not(.active) {
+    --background: rgba(29, 29, 30, 0.88);
+    --background-hover: #1d1d1e;
+  }
+
+  .background-picker {
+    background: rgba(29, 29, 30, 0.88);
+  }
+}
+
+// Picker in the controls: pill segments with a round colour swatch each.
+.background-picker {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.bg-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f5f3e8;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+
+  &.active {
+    background: rgba(245, 243, 232, 0.9);
+    color: #0d0d0c;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f5f3e8;
+    outline-offset: 2px;
+  }
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 243, 232, 0.5);
+
+  &.swatch-ambient {
+    background: conic-gradient(#c9822b, #6b3d1a, #3c5a2e, #c9822b);
+  }
+
+  &.swatch-dark {
+    background: #1d1d1e;
+  }
+
+  &.swatch-black {
+    background: #000;
+  }
+
+  &.swatch-light {
+    background: #f5f3e8;
+  }
+}
+
+// --- Cover only: just the album art, centered and as large as the screen allows ---
+.cover-only {
+  .stage {
+    flex-direction: column;
+    padding: 4vmin;
+  }
+
+  .cover-frame {
+    width: min(92vh, 92vw);
+  }
+
+  .cover {
+    box-shadow: none;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes meter {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage { transition: none; }
+  .cover, .backdrop { animation: none; }
+  .meter i { animation: none; transform: scaleY(0.7); }
+}

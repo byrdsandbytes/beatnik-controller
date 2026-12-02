@@ -52,12 +52,12 @@
                 (click)="control(view.stream, 'previous')" aria-label="Previous">
                 <ion-icon slot="icon-only" name="play-skip-back"></ion-icon>
               </ion-button>
-              <ion-button *ngIf="view.isPlaying; else playButton" class="play-button" shape="round"
+              <ion-button *ngIf="view.isPlaying; else playButton" class="play-button"
                 [disabled]="!view.stream.properties.canPause" (click)="control(view.stream, 'pause')" aria-label="Pause">
                 <ion-icon slot="icon-only" name="pause"></ion-icon>
               </ion-button>
               <ng-template #playButton>
-                <ion-button class="play-button" shape="round" [disabled]="!view.stream.properties.canPlay"
+                <ion-button class="play-button" [disabled]="!view.stream.properties.canPlay"
                   (click)="control(view.stream, 'play')" aria-label="Play">
                   <ion-icon slot="icon-only" name="play"></ion-icon>
                 </ion-button>
@@ -151,12 +151,12 @@
                 <ion-icon slot="icon-only" name="stop"></ion-icon>
               </ion-button>
 
-              <ion-button fill="solid" color="primary" shape="round" (click)="mopidy.play()"
+              <ion-button fill="solid" color="primary" (click)="mopidy.play()"
                 class="ion-margin-horizontal">
                 <ion-icon slot="icon-only" name="play"></ion-icon>
               </ion-button>
 
-              <ion-button fill="outline" color="primary" shape="round" (click)="mopidy.pause()">
+              <ion-button fill="outline" color="primary" (click)="mopidy.pause()">
                 <ion-icon slot="icon-only" name="pause"></ion-icon>
               </ion-button>
             </div>

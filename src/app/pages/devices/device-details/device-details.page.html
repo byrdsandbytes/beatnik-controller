@@ -15,6 +15,10 @@
       <ng-template>
         <ion-content>
           <ion-list lines="none">
+            <ion-item button detail="false" (click)="openNowPlayingFullscreen()">
+              <ion-icon name="albums-outline" slot="start"></ion-icon>
+              <ion-label>Now Playing Fullscreen</ion-label>
+            </ion-item>
             <ion-item button detail="false" (click)="openCamillaDspFullscreen()">
               <ion-icon name="pulse-outline" slot="start"></ion-icon>
               <ion-label>CamillaDSP Fullscreen</ion-label>
