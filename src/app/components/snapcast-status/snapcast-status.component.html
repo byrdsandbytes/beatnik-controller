@@ -10,7 +10,7 @@
         <ion-list lines="none" class="card-list">
           <ion-item color="dark">
             <ion-icon name="globe-outline" slot="start"></ion-icon>
-            <ion-label>{{ (formatIpAddress(state.server.server.host.ip) || serverUrl) }}</ion-label>
+            <ion-label>{{ (formatIpAddress(state.server.server.host) || serverUrl) }}</ion-label>
           </ion-item>
           <ion-item color="dark">
             <ion-icon name="hardware-chip-outline" slot="start"></ion-icon>
@@ -45,7 +45,7 @@
                 <ion-card-title>{{ client.host.name }}</ion-card-title>
               </ion-card-header>
               <ion-card-content>
-                <p>{{ formatIpAddress(client.host.ip) }}</p>
+                <p>{{ formatIpAddress(client.host) }}</p>
                 <p>Last seen: {{ formatLastSeen(client) }}</p>
                 <p>Snapclient {{ client.snapclient.version }}</p>
                 <ion-badge [color]="client.connected ? 'success' : 'medium'">

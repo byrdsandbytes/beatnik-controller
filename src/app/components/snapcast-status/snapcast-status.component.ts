@@ -2,13 +2,14 @@ import { Component, HostListener, OnInit, OnDestroy, ChangeDetectionStrategy } f
 import { Observable, Subscription, EMPTY, firstValueFrom } from 'rxjs';
 import { catchError, first, tap } from 'rxjs/operators';
 import { SnapcastService } from 'src/app/services/snapcast.service'; // Adjust path
-import { Group, Client, Stream, ServerDetail, SnapCastServerStatusResponse } from 'src/app/model/snapcast.model'; // Adjust path
+import { Group, Client, Host, Stream, ServerDetail, SnapCastServerStatusResponse } from 'src/app/model/snapcast.model'; // Adjust path
 import { BeatnikHardwareService } from 'src/app/services/beatnik-hardware.service';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { Preferences } from '@capacitor/preferences';
 import { AlertController, ToastController } from '@ionic/angular';
 import { SwiperOptions } from 'swiper';
 import { BeatnikSnapcastService } from 'src/app/services/beatnik-snapcast.service';
+import { HostAddressService } from 'src/app/services/host-address.service';
 
 @Component({
   selector: 'app-snapcast-status',
@@ -48,7 +49,8 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     private beatnikHardwareService: BeatnikHardwareService,
     private beatnikSnapcastService: BeatnikSnapcastService,
     private toastController: ToastController,
-    private alertController: AlertController) {
+    private alertController: AlertController,
+    private hostAddressService: HostAddressService) {
 
   }
 
@@ -139,9 +141,9 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     return new Date(ms).toLocaleString();
   }
 
-  // Snapcast reports IPv4-mapped IPv6 addresses, e.g. ::ffff:192.168.1.114
-  formatIpAddress(ip: string): string {
-    return ip?.replace(/^::ffff:/i, '') ?? '';
+  // Snapcast may report IPv6 (mapped or link-local) addresses, show the one we connect to
+  formatIpAddress(host: Host): string {
+    return this.hostAddressService.getAddress(host);
   }
 
   async rebootDevice(ip: string): Promise<void> {
@@ -171,17 +173,8 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     }).then(toast => toast.present());
   }
 
-  async getUrl(ip: string): Promise<string> {
-
-    var ipAddress = this.cleanIpAddress(ip);
-    console.log('Original IP address:', ip);
-    // if ip adress is 127.0.0.1 or localhost, it's the client running on the server so we get the server ip from user preferences
-    if (ipAddress === '127.0.0.1' || ipAddress === 'localhost') {
-      await Preferences.get({ key: UserPreference.SERVER_URL }).then((result) => {
-        ipAddress = result.value;
-      });
-    }
-    return ipAddress;
+  getUrl(host: Host): Promise<string> {
+    return this.hostAddressService.resolve(host);
   }
 
   async rebootServer(): Promise<void> {
@@ -211,9 +204,9 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     const state = await firstValueFrom(this.displayState!);
     if (!state) return;
 
-    const clientIps = state.server.groups.flatMap(group => group.clients?.map(client => client.host.ip) || []);
-    for (const ip of clientIps) {
-      const formattedIp = await this.getUrl(ip);
+    const clientHosts = state.server.groups.flatMap(group => group.clients?.map(client => client.host) || []);
+    for (const host of clientHosts) {
+      const formattedIp = await this.getUrl(host);
 
 
       try {
@@ -233,10 +226,6 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     this.presentToast('Reboot Initiated for All Clients', 'success');
   }
 
-
-  cleanIpAddress(ip: string): string {
-    return ip.replace('::ffff:', '');
-  }
 
   async showRebootServerAndClientsAlert(): Promise<void> {
     const alert = await this.alertController.create({
@@ -353,9 +342,9 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
     const state = await firstValueFrom(this.displayState!);
     if (!state) return;
 
-    const clientIps = state.server.groups.flatMap(group => group.clients?.map(client => client.host.ip) || []);
-    for (const ip of clientIps) {
-      const formattedIp = await this.getUrl(ip);
+    const clientHosts = state.server.groups.flatMap(group => group.clients?.map(client => client.host) || []);
+    for (const host of clientHosts) {
+      const formattedIp = await this.getUrl(host);
 
       try {
         // if ip adress is server ip from user preferences, skip restarting since it will be handled in restartSnapserver

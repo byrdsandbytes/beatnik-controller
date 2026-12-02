@@ -7,7 +7,7 @@
 
 <ion-item *ngIf="connectionProblem as problem" lines="none" color="light">
     <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>
-    <ion-label class="ion-text-wrap">
+    <ion-label class="ion-text-wrap problem-label">
         <h3>{{ problem.title }}</h3>
         <p>{{ problem.message }}</p>
         <p *ngFor="let hint of problem.hints">{{ hint }}</p>

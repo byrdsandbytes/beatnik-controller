@@ -7,6 +7,7 @@ import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { Client } from 'src/app/model/snapcast.model';
 import { BeatnikHardwareService, HardwareStatus } from 'src/app/services/beatnik-hardware.service';
 import { BeatnikSnapcastService, SnapcastActionResponse } from 'src/app/services/beatnik-snapcast.service';
+import { HostAddressService } from 'src/app/services/host-address.service';
 import { ChooseSpeakersComponent } from '../choose-speakers/choose-speakers.component';
 import { SoundcardPickerComponent } from '../soundcard-picker/soundcard-picker.component';
 
@@ -20,7 +21,6 @@ interface LoadState<T> {
   error: string;
 }
 
-const LOCAL_ADDRESSES = ['127.0.0.1', '172.18.0.1', 'localhost'];
 const CAMILLA_DSP_PORT = 1234;
 
 /**
@@ -53,6 +53,7 @@ export class ClientInfoComponent implements OnChanges {
   private resolveCount = 0;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostAddressService = inject(HostAddressService);
 
   constructor(
     private modalController: ModalController,
@@ -102,15 +103,9 @@ export class ClientInfoComponent implements OnChanges {
     }
   }
 
-  // Explicit host first, otherwise the Snapcast client's IP
-  private async resolveHost(): Promise<string> {
-    let address = this.host?.trim() || (this.client ? this.client.host.ip.replace('::ffff:', '') : '');
-    // The client running on the server itself reports a local address, so use the configured server instead
-    if (LOCAL_ADDRESSES.includes(address)) {
-      const result = await Preferences.get({ key: UserPreference.SERVER_URL });
-      address = result.value ?? '';
-    }
-    return address;
+  // Explicit host first, otherwise the Snapcast client's address
+  private resolveHost(): Promise<string> {
+    return this.hostAddressService.resolve(this.host?.trim() || this.client?.host);
   }
 
   private isStale(host: string): boolean {
