@@ -19,6 +19,14 @@
   .stream-range{
     width: 100%;
   }
+
+  // The sheet is always primary (dark), so the sliders use its contrast colour in both modes.
+  // (`color="light"` turned dark in dark mode: invisible on Android, inverted fill on iOS.)
+  .volume-range {
+    --bar-background: rgba(var(--ion-color-primary-contrast-rgb), 0.25);
+    --bar-background-active: var(--ion-color-primary-contrast);
+    --knob-background: var(--ion-color-primary-contrast);
+  }
   
 
   .volume-modal{
