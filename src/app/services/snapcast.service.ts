@@ -17,6 +17,7 @@ import {
   EMPTY,
   shareReplay,
   combineLatest,
+  of,
 } from 'rxjs';
 import { produce } from 'immer';
 import { Preferences } from '@capacitor/preferences';
@@ -24,6 +25,7 @@ import { environment } from 'src/environments/environment';
 import { UserPreference } from '../enum/user-preference.enum';
 import { GroupOrderService, applyGroupOrder } from './group-order.service';
 import { HouseholdService } from './household.service';
+import { DemoModeService } from './demo/demo-mode.service';
 
 // --- Model Imports ---
 import {
@@ -107,6 +109,10 @@ class JsonRpcSocket {
   private socketSubscription: Subscription = new Subscription();
   private reconnectSubscription: Subscription = new Subscription();
 
+  // Every connect() / disconnect() starts a new generation. Close and error callbacks of an older
+  // socket arrive asynchronously (e.g. right after a deliberate disconnect); they must not reconnect.
+  private generation = 0;
+
   constructor(private reconnectIntervalMs: number = 3000) {}
 
   connect(url: string, onOpen?: () => void): void {
@@ -115,11 +121,14 @@ class JsonRpcSocket {
 
     // // Clean up previous attempts
     this.disconnect(false); 
+    const generation = ++this.generation;
+    const isCurrent = () => generation === this.generation;
 
     const config: WebSocketSubjectConfig<SnapcastWebSocketMessage> = {
       url,
       openObserver: {
         next: () => {
+          if (!isCurrent()) return;
           console.info(`[JsonRpcSocket] Connected to ${url}`);
           this.connected$.next(true);
           onOpen?.();
@@ -127,6 +136,7 @@ class JsonRpcSocket {
       },
       closeObserver: {
         next: () => {
+          if (!isCurrent()) return; // closed on purpose (disconnect / newer connect)
           console.warn(`[JsonRpcSocket] Closed. Reconnecting in ${this.reconnectIntervalMs}ms...`);
           this.connected$.next(false);
           this.ws$ = undefined;
@@ -144,6 +154,7 @@ class JsonRpcSocket {
 
     this.socketSubscription = this.ws$.pipe(
       catchError(err => {
+        if (!isCurrent()) return EMPTY;
         console.error('[JsonRpcSocket] Stream Error', err);
         this.connected$.next(false);
         this.ws$ = undefined;
@@ -153,6 +164,7 @@ class JsonRpcSocket {
     ).subscribe({
       next: (msg) => this.handleMessage(msg),
       error: (err) => {
+        if (!isCurrent()) return;
         console.error('[JsonRpcSocket] Fatal Error', err);
         this.connected$.next(false);
         this.ws$ = undefined;
@@ -169,6 +181,7 @@ class JsonRpcSocket {
   }
 
   disconnect(emitState = true) {
+    this.generation++;
     this.socketSubscription.unsubscribe();
     this.reconnectSubscription.unsubscribe();
     this.ws$?.complete();
@@ -339,6 +352,7 @@ export class SnapcastService implements OnDestroy {
   // Server state with the user's group order applied (display order only; Snapcast has no ordering).
   private readonly groupOrder = inject(GroupOrderService);
   private readonly householdService = inject(HouseholdService);
+  private readonly demoMode = inject(DemoModeService);
   // Host of the server we last connected to, so state from a previous server/household isn't shown.
   private currentHost: string | null = null;
 
@@ -390,6 +404,10 @@ export class SnapcastService implements OnDestroy {
   }
 
   async connect(host = environment.snapcastServerUrl, port = 1780, overrideUserPreference = false): Promise<void> {
+    // Demo mode shows the mock server state; don't let a real server replace it.
+    if (this.demoMode.enabled()) {
+      return;
+    }
     let finalHost = host;
     console.log('SnapcastService: Initiating connection...', { host, port, overrideUserPreference });
 
@@ -408,6 +426,11 @@ export class SnapcastService implements OnDestroy {
       if (pref.value) finalHost = pref.value;
     }
 
+    // Demo mode may have started while we were waiting above: keep the mock state, don't connect.
+    if (this.demoMode.enabled()) {
+      return;
+    }
+
     // Switching to another server: drop the old server's state instead of showing it under the new one.
     if (this.currentHost !== null && this.currentHost !== finalHost) {
       this._state.next(null);
@@ -417,6 +440,9 @@ export class SnapcastService implements OnDestroy {
     // Load the user's group order for this server before state arrives.
     await this.groupOrder.load(finalHost);
 
+    if (this.demoMode.enabled()) {
+      return;
+    }
     const wsUrl = `ws://${finalHost}:${port}/jsonrpc`;
     
     this.socket.connect(wsUrl, () => {
@@ -431,6 +457,9 @@ export class SnapcastService implements OnDestroy {
   }
 
   public refreshState(): Observable<SnapCastServerStatusResponse> {
+    if (this.demoMode.enabled() && this._state.value) {
+      return of(this._state.value);
+    }
     const request$ = this.socket.request('Server.GetStatus', undefined).pipe(
       tap((res) => this._state.next(res)),
       shareReplay(1)
@@ -602,9 +631,26 @@ export class SnapcastService implements OnDestroy {
     return findClient(s.server, id);
   }
   
+  /**
+   * Starts demo mode: mock Snapcast state, plus (via DemoModeService) a demo Beatnik API and CamillaDSP.
+   * The real server connection is dropped so it can't overwrite the demo.
+   */
   public mockServerState() {
-     const url = "assets/mock/json/server-state.json";
-     this.http.get<SnapCastServerStatusResponse>(url).subscribe(s => this._state.next(s));
+    this.demoMode.enabled.set(true);
+    this.disconnect();
+    const url = "assets/mock/json/server-state.json";
+    this.http.get<SnapCastServerStatusResponse>(url).subscribe(s => this._state.next(s));
+  }
+
+  /** Ends demo mode and connects to the real server again. */
+  public exitDemoMode(): void {
+    if (!this.demoMode.enabled()) {
+      return;
+    }
+    this.demoMode.enabled.set(false);
+    this._state.next(null);
+    this.currentHost = null;
+    this.connect();
   }
 
   ngOnDestroy() {

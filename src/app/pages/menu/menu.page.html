@@ -36,9 +36,9 @@
         <ion-label>Search Devices</ion-label>
       </ion-item>
 
-      <ion-item button (click)="enableDemoMode()">
-        <ion-icon slot="start" name="play-circle-outline"></ion-icon>
-        <ion-label>Enable Demo Mode</ion-label>
+      <ion-item button (click)="demoMode.enabled() ? exitDemoMode() : enableDemoMode()">
+        <ion-icon slot="start" [name]="demoMode.enabled() ? 'stop-circle-outline' : 'play-circle-outline'"></ion-icon>
+        <ion-label>{{ demoMode.enabled() ? 'Exit Demo Mode' : 'Enable Demo Mode' }}</ion-label>
       </ion-item>
       <ion-item button routerLink="/beatnik-update">
         <ion-icon slot="start" name="cloud-download"></ion-icon>

@@ -1,9 +1,11 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
 import { App } from '@capacitor/app';
 import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
 import { Subject, Observable, BehaviorSubject, timer, Subscription } from 'rxjs';
 import { retry, repeat, filter, map, takeUntil, tap } from 'rxjs/operators';
+import { DemoCamillaBackend } from './demo/demo-camilla-backend';
+import { DemoModeService } from './demo/demo-mode.service';
 
 // Defines the possible connection states
 export type ConnectionStatus = 'Connected' | 'Connecting' | 'Disconnected' | 'Error';
@@ -45,6 +47,10 @@ export class CamillaDspService implements OnDestroy {
   // CamillaDSP < 3 has no *SinceLast command; fall back to plain GetSignalLevels if it errors
   private levelCommand = 'GetSignalLevelsSinceLast';
   private readonly LEVEL_REPLY_TIMEOUT_MS = 1000;
+  // Demo mode: a simulated CamillaDSP instead of a websocket (kept for the session, so changes stick)
+  private readonly demoMode = inject(DemoModeService);
+  private demoBackend: DemoCamillaBackend | null = null;
+  private demoConnected = false;
 
   constructor(private zone: NgZone) {
     this.signalLevels$ = this.messages$.pipe(
@@ -91,6 +97,10 @@ export class CamillaDspService implements OnDestroy {
     }
 
     const generation = ++this.connectionGeneration;
+    if (this.demoMode.enabled()) {
+      this.connectDemo(generation);
+      return;
+    }
     let connectWatchdog: ReturnType<typeof setTimeout> | undefined;
     this.connectionStatusSubject.next('Connecting');
     console.log(`Connecting to ${url}...`);
@@ -141,6 +151,18 @@ export class CamillaDspService implements OnDestroy {
       });
   }
 
+  /** Demo mode: "connects" to the simulated CamillaDSP after a short, realistic delay. */
+  private connectDemo(generation: number): void {
+    this.connectionStatusSubject.next('Connecting');
+    this.demoBackend ??= new DemoCamillaBackend();
+    setTimeout(() => {
+      if (generation === this.connectionGeneration) {
+        this.demoConnected = true;
+        this.connectionStatusSubject.next('Connected');
+      }
+    }, 300);
+  }
+
   private retryDelay(generation: number): Observable<number> {
     this.connectionStatusSubject.next('Error');
     return timer(this.RECONNECT_INTERVAL_MS).pipe(
@@ -158,6 +180,17 @@ export class CamillaDspService implements OnDestroy {
    * @param params Optional parameters for the command.
    */
   public sendCommand(command: string, params: any = null, quiet = false): void {
+    if (this.demoConnected && this.demoBackend && this.connectionStatusSubject.value === 'Connected') {
+      const reply = this.demoBackend.reply(command, params);
+      const generation = this.connectionGeneration;
+      // Answer asynchronously, like a socket would
+      setTimeout(() => {
+        if (generation === this.connectionGeneration) {
+          this.messagesSubject.next(reply);
+        }
+      }, 15);
+      return;
+    }
     if (this.connectionStatusSubject.value !== 'Connected' || !this.socket$) {
       console.warn('Cannot send command while not connected.');
       return;
@@ -308,6 +341,7 @@ export class CamillaDspService implements OnDestroy {
       this.socket$.complete();
     }
     this.socket$ = null;
+    this.demoConnected = false;
     this.connectionStatusSubject.next('Disconnected');
   }
 
