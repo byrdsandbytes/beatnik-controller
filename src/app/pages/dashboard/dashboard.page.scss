@@ -4,9 +4,70 @@
     min-height: 80px;
 }
 
-.custom-fab-button{
+// Neumorphic ("soft UI") buttons: the button is the page colour, lit from the top left.
+// Highlight and shadow are mixed from the page colour, so they stay warm on the cream background.
+// Raised by default; while tapped the shadows flatten (no inset rim, no scaling).
+.custom-fab-button {
     margin: 16px;
+
+    --neu-surface: var(--ion-background-color);
+    --neu-highlight: color-mix(in srgb, var(--ion-background-color) 35%, white);
+    --neu-shadow: color-mix(in srgb, var(--ion-background-color) 72%, #5c5232);
+
+    --background: var(--neu-surface);
+    --background-activated: var(--neu-surface);
+    --background-hover: var(--neu-surface);
+    --background-focused: var(--neu-surface);
+    --background-activated-opacity: 0;
+    --background-hover-opacity: 0;
+    --background-focused-opacity: 0;
+    --color: var(--ion-text-color);
+    --ripple-color: transparent;
+    --box-shadow:
+        6px 6px 14px var(--neu-shadow),
+        -6px -6px 14px var(--neu-highlight);
+
+    -webkit-tap-highlight-color: transparent;
+
+    &::part(native) {
+        transition: box-shadow 180ms ease;
+        outline: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    // Pressed: the shadows flatten, so the button settles into the page.
+    // (Inset shadows would draw a visible rim around the circle, especially in Safari.)
+    // Ionic's iOS style also scales a pressed fab up to 110%, which reads as a growing ring: keep the size.
+    &.ion-activated {
+        --box-shadow:
+            1px 1px 3px var(--neu-shadow),
+            -1px -1px 3px var(--neu-highlight);
+        --transform: none;
+    }
+
+    // Keyboard focus only (Ionic sets .ion-focused for keyboard navigation, not for taps/clicks).
+    &.ion-focused::part(native) {
+        outline: 2px solid var(--ion-text-color);
+        outline-offset: 4px;
+    }
 }
+
+// On a near-black page there is nothing darker to cast a shadow into:
+// lift the surface slightly, use a deep shadow and a faint highlight.
+@media (prefers-color-scheme: dark) {
+    .custom-fab-button {
+        --neu-surface: color-mix(in srgb, var(--ion-background-color), white 7%);
+        --neu-highlight: rgba(255, 255, 255, 0.07);
+        --neu-shadow: rgba(0, 0, 0, 0.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .custom-fab-button::part(native) {
+        transition: none;
+    }
+}
+
 
 .header-note {
     color: var(--ion-color-medium);

@@ -30,20 +30,20 @@
     </ion-header>
     <div class="fab-row row jsutify-content-center align-items-center">
       <div class="col col-4 col-lg-2 fab-container">
-        <ion-fab-button class="custom-fab-button" color="light" routerLink="/volume-presets">
+        <ion-fab-button class="custom-fab-button" routerLink="/volume-presets">
           <ion-icon [name]="numberOfPlayingClients>0?'volume-high':'volume-high-outline'"></ion-icon>
         </ion-fab-button>
         <div class="fab-label">{{numberOfPlayingClients +"/"+ totalClients}} Client(s) playing</div>
       </div>
       <div class="col col-4 col-lg-2 fab-container">
-        <ion-fab-button class="custom-fab-button" color="light" [routerLink]="'/server-status'">
+        <ion-fab-button class="custom-fab-button" [routerLink]="'/server-status'">
           <ion-icon [name]="lastServerResponseDeltaInSeconds < 2400?'wifi':'wifi-outline'"></ion-icon>
         </ion-fab-button>
         <div class="fab-label">{{lastServerResponseDeltaInSeconds < 240?'Online':'Offline'}}: {{lastServerResponseTime |
             date: 'dd.MM.yy HH:mm:ss' }}</div>
         </div>
         <div class="col col-4 col-lg-2 fab-container">
-          <ion-fab-button class="custom-fab-button" color="light" routerLink="/stream-presets">
+          <ion-fab-button class="custom-fab-button" routerLink="/stream-presets">
             <ion-icon [name]="numberOfPlayingStreams>0?'musical-note':'musical-note-outline'"></ion-icon>
           </ion-fab-button>
           <div class="fab-label">{{numberOfPlayingStreams +"/"+ totalStreams}} Stream(s) playing</div>
