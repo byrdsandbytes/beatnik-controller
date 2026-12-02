@@ -1,5 +1,5 @@
 <ion-content [fullscreen]="true" [scrollY]="false" class="visualizer" [class.hide-cursor]="!controlsVisible()">
-  <canvas #canvas class="canvas" role="img" [attr.aria-label]="'Music visualizer, ' + scene() + ' scene'"></canvas>
+  <canvas #canvas class="canvas" role="img" (pointerup)="onCanvasTap($event)" [attr.aria-label]="'Music visualizer, ' + scene() + ' scene'"></canvas>
 
   @if (connection() !== 'Connected') {
     <p class="hint" aria-live="polite">
@@ -12,7 +12,7 @@
       <ion-icon slot="icon-only" name="close"></ion-icon>
     </ion-button>
     <div class="mode-picker" role="radiogroup" aria-label="Scene">
-      @for (option of modes; track option.value) {
+      @for (option of modes(); track option.value) {
         <button type="button" role="radio" class="mode-option" [class.active]="mode() === option.value"
           [attr.aria-checked]="mode() === option.value" (click)="setMode(option.value)">
           {{ option.label }}

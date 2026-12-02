@@ -13,6 +13,7 @@
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: manipulation; // no double-tap zoom (double tap is the easter egg)
 }
 
 .hint {

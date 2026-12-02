@@ -1,5 +1,5 @@
 import {
-  AdaptiveLevel, BEATNIK_PALETTE, dbToUnit, levelsToSample, LevelSample, MIN_RIPPLE_INTERVAL_MS, SCENE_FADE_MS,
+  AdaptiveLevel, BEATNIK_PALETTE, dbToUnit, levelsToSample, LevelSample, MIN_RIPPLE_INTERVAL_MS, MUSTARD, SCENE_FADE_MS,
   VisualizerEngine,
 } from './visualizer-engine';
 
@@ -111,6 +111,15 @@ describe('visualizer engine', () => {
       engine.calm = true;
       play(20);
       expect(engine.activeRipples).toBe(0);
+    });
+
+    it('knows which wave is under a point (for the easter egg)', () => {
+      engine.scene = 'waves';
+      engine.frame(16);
+      expect(engine.waveColorAt(160, 236)).toBe(MUSTARD); // the last (bottom) band is mustard
+      expect(engine.waveColorAt(160, 2)).toBeNull();       // dark sky above the waves
+      engine.scene = 'lava';
+      expect(engine.waveColorAt(160, 236)).toBeNull();
     });
 
     it('renders every scene, also mid-crossfade, without errors', () => {

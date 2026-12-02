@@ -14,4 +14,6 @@ export enum UserPreference {
     NOW_PLAYING_COVER_ONLY = 'nowPlayingCoverOnly',
     NOW_PLAYING_BACKGROUND = 'nowPlayingBackground',
     VISUALIZER_MODE = 'visualizerMode',
+    /** Easter egg: the "Rails" visualizer scene was unlocked (riddle on the Waves scene). */
+    TRAIN_EGG = 'trainEgg',
 }

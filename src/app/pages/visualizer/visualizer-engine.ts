@@ -21,6 +21,9 @@ export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'flower', 'waves', 
 /** Beatnik / hippie poster palette (on charcoal). */
 export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
 const BACKGROUND = '#1d1d1e';
+/** The mustard yellow of the palette (the waves you can tap for the train easter egg). */
+export const MUSTARD = BEATNIK_PALETTE[0];
+const WAVE_BANDS = 7;
 const CREAM = '245, 243, 232';
 
 /** One level update in dBFS (as CamillaDSP reports it). */
@@ -365,26 +368,42 @@ export class VisualizerEngine {
     const { ctx } = this;
     const w = this.width;
     const h = this.height;
-    const t = this.time;
-    const bands = 7;
-    for (let k = 0; k < bands; k++) {
-      const energy = k % 2 ? this.energy.right : this.energy.left;
-      const base = h * (0.22 + (k / bands) * 0.7);
-      const amplitude = h * (0.015 + energy * 0.09);
-      const frequency = (Math.PI * 2) / (w * (0.7 + k * 0.12));
+    for (let k = 0; k < WAVE_BANDS; k++) {
       ctx.beginPath();
       ctx.moveTo(0, h);
       for (let x = 0; x <= w + 8; x += 8) {
-        const y = base
-          + amplitude * Math.sin(x * frequency + t * (1.2 + k * 0.15) + k)
-          + amplitude * 0.4 * Math.sin(x * frequency * 2.3 - t * 0.7 + k * 2);
-        ctx.lineTo(x, y);
+        ctx.lineTo(x, this.waveY(k, x));
       }
       ctx.lineTo(w, h);
       ctx.closePath();
       ctx.fillStyle = this.color(k);
       ctx.fill();
     }
+  }
+
+  /** Surface height of wave band `k` at `x` (each band is filled from there down to the bottom). */
+  private waveY(k: number, x: number): number {
+    const energy = k % 2 ? this.energy.right : this.energy.left;
+    const base = this.height * (0.22 + (k / WAVE_BANDS) * 0.7);
+    const amplitude = this.height * (0.015 + energy * 0.09);
+    const frequency = (Math.PI * 2) / (this.width * (0.7 + k * 0.12));
+    const t = this.time;
+    return base
+      + amplitude * Math.sin(x * frequency + t * (1.2 + k * 0.15) + k)
+      + amplitude * 0.4 * Math.sin(x * frequency * 2.3 - t * 0.7 + k * 2);
+  }
+
+  /** Colour of the wave visible at a point (CSS pixels) in the Waves scene, or null (sky / other scene). */
+  waveColorAt(x: number, y: number): string | null {
+    if (this.currentScene !== 'waves') {
+      return null;
+    }
+    for (let k = WAVE_BANDS - 1; k >= 0; k--) { // the last band drawn is on top
+      if (y >= this.waveY(k, x)) {
+        return this.color(k);
+      }
+    }
+    return null;
   }
 
   /** Soft cream ripples on clear beats. */

@@ -1,13 +1,13 @@
-import { Component, ElementRef, HostListener, OnDestroy, signal, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, OnDestroy, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Preferences } from '@capacitor/preferences';
-import { NavController } from '@ionic/angular';
+import { AlertController, NavController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { CamillaDspService, ConnectionStatus } from 'src/app/services/camilla-dsp.service';
 import { FullscreenService } from 'src/app/services/fullscreen.service';
 import { KioskService } from 'src/app/services/kiosk.service';
-import { levelsToSample, VISUALIZER_SCENES, VisualizerEngine, VisualizerScene } from './visualizer-engine';
+import { levelsToSample, MUSTARD, VISUALIZER_SCENES, VisualizerEngine, VisualizerScene } from './visualizer-engine';
 
 export type VisualizerMode = VisualizerScene | 'auto';
 
@@ -24,11 +24,22 @@ export const AUTO_SCENE_MS = 60_000;
 /** Level polling interval (CamillaDSP has no push). */
 const LEVEL_INTERVAL_MS = 40;
 const CONTROLS_TIMEOUT_MS = 3500;
+/** Two taps within this time and distance count as a double tap. */
+const DOUBLE_TAP_MS = 350;
+const DOUBLE_TAP_PX = 40;
+
+/** Easter egg answer to "What does a brushed drum sound like?" */
+export function isTrainAnswer(answer: unknown): boolean {
+  return typeof answer === 'string' && /^trains?$/i.test(answer.trim());
+}
 
 /**
  * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234`.
  * Scenes: Lava, Flower, Waves, Rails (a train ride: drum hits become passing telegraph poles),
  * or Auto (slow crossfading cycle). The choice is saved in the user preferences.
+ *
+ * Easter egg: Rails is hidden until unlocked. In fullscreen on the Waves scene, double tap a mustard wave
+ * and answer the riddle ("train"); the unlock is saved as `trainEgg`.
  */
 @Component({
   selector: 'app-visualizer',
@@ -40,7 +51,8 @@ export class VisualizerPage implements OnDestroy {
   @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
   readonly url = this.route.snapshot.queryParamMap.get('url') || 'ws://beatnik-server.local:1234';
-  readonly modes = VISUALIZER_MODES;
+  readonly trainEgg = signal(false);
+  readonly modes = computed(() => VISUALIZER_MODES.filter(m => m.value !== 'rails' || this.trainEgg()));
   readonly mode = signal<VisualizerMode>('auto');
   readonly scene = signal<VisualizerScene>('lava');
   readonly connection = signal<ConnectionStatus>('Disconnected');
@@ -54,11 +66,14 @@ export class VisualizerPage implements OnDestroy {
   private acquired = false;
   private autoTimer?: ReturnType<typeof setInterval>;
   private controlsTimer?: ReturnType<typeof setTimeout>;
+  private lastTap?: { at: number; x: number; y: number };
+  private riddleOpen = false;
 
   constructor(
     private route: ActivatedRoute,
     private camilla: CamillaDspService,
     private navController: NavController,
+    private alertController: AlertController,
     private kiosk: KioskService,
     readonly fullscreen: FullscreenService,
   ) { }
@@ -137,15 +152,17 @@ export class VisualizerPage implements OnDestroy {
     this.revealControls();
   }
 
-  private loadMode(): void {
-    Preferences.get({ key: UserPreference.VISUALIZER_MODE })
-      .then(({ value }) => {
-        if (VISUALIZER_MODES.some(m => m.value === value)) {
-          this.mode.set(value as VisualizerMode);
-          this.applyScene();
-        }
-      })
-      .catch(() => { /* default: auto */ });
+  private async loadMode(): Promise<void> {
+    try {
+      this.trainEgg.set((await Preferences.get({ key: UserPreference.TRAIN_EGG })).value === 'true');
+      const { value } = await Preferences.get({ key: UserPreference.VISUALIZER_MODE });
+      if (this.modes().some(m => m.value === value)) {
+        this.mode.set(value as VisualizerMode);
+        this.applyScene();
+      }
+    } catch {
+      /* default: auto, no egg */
+    }
   }
 
   /** Fixed scene, or start cycling in Auto. */
@@ -160,8 +177,9 @@ export class VisualizerPage implements OnDestroy {
   }
 
   nextScene(): void {
-    const index = VISUALIZER_SCENES.indexOf(this.scene());
-    this.setScene(VISUALIZER_SCENES[(index + 1) % VISUALIZER_SCENES.length]);
+    const scenes = VISUALIZER_SCENES.filter(scene => scene !== 'rails' || this.trainEgg());
+    const index = scenes.indexOf(this.scene());
+    this.setScene(scenes[(index + 1) % scenes.length]);
   }
 
   private setScene(scene: VisualizerScene): void {
@@ -169,6 +187,57 @@ export class VisualizerPage implements OnDestroy {
     if (this.engine) {
       this.engine.scene = scene;
     }
+  }
+
+  // --- easter egg ---
+
+  /** Double tap on a mustard wave (Waves scene, fullscreen) asks the riddle that unlocks Rails. */
+  onCanvasTap(event: PointerEvent): void {
+    const now = performance.now();
+    const tap = { at: now, x: event.clientX, y: event.clientY };
+    const last = this.lastTap;
+    this.lastTap = tap;
+    const isDoubleTap = !!last && now - last.at < DOUBLE_TAP_MS
+      && Math.hypot(tap.x - last.x, tap.y - last.y) < DOUBLE_TAP_PX;
+    if (!isDoubleTap || this.trainEgg() || this.riddleOpen || this.scene() !== 'waves') {
+      return;
+    }
+    this.lastTap = undefined;
+    // In the browser only in fullscreen; the native app has no Fullscreen API and is always fullscreen
+    if (this.fullscreen.available && !this.fullscreen.active()) {
+      return;
+    }
+    const rect = this.canvasRef.nativeElement.getBoundingClientRect();
+    if (this.engine?.waveColorAt(tap.x - rect.left, tap.y - rect.top) === MUSTARD) {
+      this.askRiddle();
+    }
+  }
+
+  private async askRiddle(): Promise<void> {
+    this.riddleOpen = true;
+    const alert = await this.alertController.create({
+      header: 'A riddle',
+      message: 'What does a brushed drum sound like?',
+      inputs: [{ name: 'answer', type: 'text', placeholder: 'Your answer', attributes: { autocapitalize: 'off', autocorrect: 'off' } }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Answer', handler: (data: { answer?: string }) => { this.answerRiddle(data?.answer); } },
+      ],
+    });
+    alert.onDidDismiss().then(() => (this.riddleOpen = false));
+    await alert.present();
+  }
+
+  /** Right answer: Rails appears (and starts), and stays unlocked. */
+  answerRiddle(answer: unknown): boolean {
+    if (!isTrainAnswer(answer)) {
+      return false;
+    }
+    this.trainEgg.set(true);
+    Preferences.set({ key: UserPreference.TRAIN_EGG, value: 'true' })
+      .catch(err => console.warn('VisualizerPage: could not save the easter egg', err));
+    this.setMode('rails');
+    return true;
   }
 
   // --- controls ---
