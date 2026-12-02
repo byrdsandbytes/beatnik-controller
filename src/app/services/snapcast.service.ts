@@ -339,6 +339,11 @@ export class SnapcastService implements OnDestroy {
   private readonly householdService = inject(HouseholdService);
   // Host of the server we last connected to, so state from a previous server/household isn't shown.
   private currentHost: string | null = null;
+
+  /** Host of the Snapcast server this app is connected to (null before the first connect). */
+  get serverHost(): string | null {
+    return this.currentHost;
+  }
   public readonly state$: Observable<SnapCastServerStatusResponse | null> = combineLatest([
     this._state,
     this.groupOrder.order$,

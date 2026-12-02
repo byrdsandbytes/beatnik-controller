@@ -1,0 +1,51 @@
+<ion-card color="primary" class="stream-card" [class.idle]="!isPlaying()" [routerLink]="['/streams', stream().id]"
+  button="true" [attr.aria-label]="name() + ', ' + statusLabel()">
+  <div class="body">
+    <div class="cover-wrap">
+      <img class="cover" [src]="cover()" (error)="onCoverError($event)" [alt]="'Cover of ' + (metadata()?.title || name())"
+        loading="lazy">
+      @if (sourceIcon(); as icon) {
+        <span class="source-badge" [attr.aria-label]="sourceLabel()">
+          <ion-icon [src]="icon" aria-hidden="true"></ion-icon>
+        </span>
+      }
+    </div>
+
+    <div class="info">
+      <div class="top-row">
+        <span class="name">{{ name() }}</span>
+        <span class="status" [class.playing]="isPlaying()">
+          @if (isPlaying()) {
+            <span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>
+          } @else {
+            <span class="dot" aria-hidden="true"></span>
+          }
+          {{ statusLabel() }}
+        </span>
+      </div>
+
+      @if (metadata()?.title; as title) {
+        <h2 class="title">{{ title }}</h2>
+        @if (artist()) {
+          <p class="artist">{{ artist() }}</p>
+        }
+        @if (albumLine()) {
+          <p class="album">{{ albumLine() }}</p>
+        }
+      } @else {
+        <h2 class="title muted">Nothing playing</h2>
+        <p class="artist">{{ sourceLabel() }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="rooms">
+    @for (room of rooms(); track room.id) {
+      <span class="room" [class.offline]="!room.online">
+        <ion-icon name="volume-medium-outline" aria-hidden="true"></ion-icon>{{ room.name }}
+      </span>
+    } @empty {
+      <span class="room none">No rooms</span>
+    }
+  </div>
+</ion-card>
