@@ -1,6 +1,6 @@
 # Louder-ESP32 HTTP API (esparagus-snapclient)
 
-Reference for the HTTP API of a **Sonocotta Louder-ESP32** (TAS5805M amplifier) running **esparagus-snapclient**, as used by the Beatnik Controller's ESP32 DSP page (`/esp32-eq`).
+Reference for the HTTP API of a **Sonocotta Louder-ESP32** (TAS5805M amplifier) running **esparagus-snapclient**, as used by the Beatnik Controller's ESP32 DSP UI. The app shows that UI in the client details of ESP32 Snapcast clients (detected by `host.os: "esp32"` / `host.arch: "xtensa"`).
 
 This document is based on a real device and on the device's own web UI (`index.js`, `settings-ui.js`, `dsp-settings.html`, `eq-settings.html`). The API is not formally documented by the firmware. Each section says how it was verified:
 
@@ -366,7 +366,8 @@ The device UI uses at least the keys `dspFlow`, the DSP flow parameters, `hostna
 | `src/app/services/louder-esp32-eq.service.ts` | DSP flows: `GET /capabilities?tab=dsp`, `POST /post?param=dspFlow…` and `POST /post?param=<key>…`. Owns the device address. |
 | `src/app/services/louder-esp32-equalizer.service.ts` | 15-band EQ: `GET /api/eq/schema`, then `GET /api/eq/settings`, then `POST /api/eq/settings`. |
 | `src/app/model/louder-esp32-eq.model.ts`, `louder-esp32-equalizer.model.ts` | Types, response checks, value lookup and group visibility rules. |
-| `src/app/pages/esp32-eq/` | Page at `/esp32-eq[/<ip>][?tab=eq]` with the DSP Flow and Equalizer tabs. |
+| `src/app/components/esp32-dsp/` | The complete UI (device header, DSP Flow and Equalizer tabs). Shown in the client details (`client-info`) for ESP32 clients, with the address reported by Snapcast. |
+| `src/app/pages/esp32-eq/` | Hidden developer route `/esp32-eq/<ip>[?tab=eq]` (not linked in the app, nothing saved). |
 
 Rules both services follow:
 

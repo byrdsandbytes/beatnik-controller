@@ -80,6 +80,7 @@ const routes: Routes = [
     ]
   },
   {
+    // Hidden developer route (not linked): /esp32-eq/<ip>[?tab=eq]. Users open ESP32s from the client details.
     path: 'esp32-eq',
     loadChildren: () => import('./pages/esp32-eq/esp32-eq.module').then(m => m.Esp32EqPageModule)
   },

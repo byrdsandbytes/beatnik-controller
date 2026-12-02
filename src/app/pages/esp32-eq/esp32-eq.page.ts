@@ -1,15 +1,12 @@
-import { Component, effect, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Preferences } from '@capacitor/preferences';
 import { Esp32DspTab } from 'src/app/components/esp32-dsp/esp32-dsp.component';
-import { UserPreference } from 'src/app/enum/user-preference.enum';
-import { DEFAULT_ESP32_DEVICE_IP, LouderEsp32EqService } from 'src/app/services/louder-esp32-eq.service';
-import { LouderEsp32EqualizerService } from 'src/app/services/louder-esp32-equalizer.service';
+import { DEFAULT_ESP32_DEVICE_IP } from 'src/app/services/louder-esp32-eq.service';
 
 /**
- * Stand-alone Louder-ESP32 DSP page (Menu → ESP32 DSP). For ESP32 Snapcast clients the same UI
- * is also shown in the client details.
- * Device: route param (`/esp32-eq/<ip>`), else the last used one, else the default. Tab: `?tab=eq`.
+ * Hidden developer route for the Louder-ESP32 DSP UI: `/esp32-eq/<ip>[?tab=eq]` (not linked in the app).
+ * Users reach the same UI through the client details of an ESP32 Snapcast client.
+ * Without an IP it falls back to DEFAULT_ESP32_DEVICE_IP; nothing is saved.
  */
 @Component({
   selector: 'app-esp32-eq',
@@ -22,25 +19,12 @@ export class Esp32EqPage implements OnInit {
   readonly host = signal('');
   readonly initialTab = signal<Esp32DspTab>('dsp');
 
-  constructor(
-    private route: ActivatedRoute,
-    dsp: LouderEsp32EqService,
-    equalizer: LouderEsp32EqualizerService,
-  ) {
-    // Remember the last device that loaded successfully.
-    effect(() => {
-      if (dsp.settings() || equalizer.schema()) {
-        Preferences.set({ key: UserPreference.ESP32_EQ_DEVICE_IP, value: dsp.deviceIp() });
-      }
-    });
-  }
+  constructor(private route: ActivatedRoute) { }
 
-  async ngOnInit() {
+  ngOnInit() {
     if (this.route.snapshot.queryParamMap.get('tab') === 'eq') {
       this.initialTab.set('eq');
     }
-    const routeIp = this.route.snapshot.paramMap.get('ip');
-    const lastIp = (await Preferences.get({ key: UserPreference.ESP32_EQ_DEVICE_IP })).value;
-    this.host.set(routeIp || lastIp || DEFAULT_ESP32_DEVICE_IP);
+    this.host.set(this.route.snapshot.paramMap.get('ip') || DEFAULT_ESP32_DEVICE_IP);
   }
 }
