@@ -127,3 +127,101 @@ ion-alert .alert-button.ion-focused {
 ion-alert .alert-button {
   -webkit-tap-highlight-color: transparent !important;
 }
+
+// Action sheets: always dark (primary), also in light mode, to match the dark player toolbar.
+// Ionic sets these variables on `.sc-ion-action-sheet-{mode}-h` (one class), so we need
+// element + mode class to win: `ion-action-sheet.ios` / `ion-action-sheet.md`.
+ion-action-sheet.ios,
+ion-action-sheet.md {
+  --background: var(--ion-color-primary);
+  --color: rgba(var(--ion-color-primary-contrast-rgb), 0.6); // header / subheader
+  --button-color: var(--ion-color-primary-contrast);
+  --button-color-disabled: rgba(var(--ion-color-primary-contrast-rgb), 0.4);
+  --button-background: transparent;
+  --button-background-activated: var(--ion-color-primary-contrast);
+  --button-background-activated-opacity: 0.12;
+  --button-background-hover: var(--ion-color-primary-contrast);
+  --button-background-hover-opacity: 0.08;
+  --button-background-focused: var(--ion-color-primary-contrast);
+  --button-background-focused-opacity: 0.12;
+  --button-background-selected: var(--ion-color-primary-tint); // iOS cancel button
+  --button-background-selected-opacity: 1;
+
+  // Household switcher: highlight the active household.
+  .action-sheet-button.active-household {
+    font-weight: 600;
+  }
+}
+
+// iOS draws the separator lines as part of --button-background, in the page text color.
+ion-action-sheet.ios {
+  --button-background: linear-gradient(0deg,
+      rgba(var(--ion-color-primary-contrast-rgb), 0.12),
+      rgba(var(--ion-color-primary-contrast-rgb), 0.12) 50%,
+      transparent 50%) bottom / 100% 1px no-repeat transparent;
+}
+
+// MD only shows the selected background at opacity 0 by default; keep it that way there.
+ion-action-sheet.md {
+  --button-background-selected-opacity: 0;
+}
+
+// Dark mode: our primary stays dark (#1d1d1e) because it is used as a background (toolbars, cards,
+// tab bar, solid buttons). Ionic also uses primary as a *foreground* colour for the elements below,
+// which makes them dark-on-dark. Use the text colour for those instead.
+@media (prefers-color-scheme: dark) {
+  ion-back-button {
+    --color: var(--ion-text-color);
+  }
+
+  // Clear / outline buttons, including toolbar buttons (clear by default on iOS).
+  ion-button.button-clear:not(.ion-color),
+  ion-button.button-outline:not(.ion-color) {
+    --color: var(--ion-text-color);
+    --border-color: var(--ion-text-color);
+  }
+
+  ion-toggle:not(.ion-color) {
+    --track-background-checked: var(--ion-text-color);
+    --handle-background-checked: var(--ion-color-primary);
+  }
+
+  ion-checkbox:not(.ion-color) {
+    --checkbox-background-checked: var(--ion-text-color);
+    --border-color-checked: var(--ion-text-color);
+    --checkmark-color: var(--ion-color-primary);
+  }
+
+  ion-radio:not(.ion-color) {
+    --color-checked: var(--ion-text-color);
+  }
+
+  ion-segment-button:not(.ion-color) {
+    --color-checked: var(--ion-text-color);
+    --indicator-color: var(--ion-text-color);
+  }
+
+  ion-input:not(.ion-color),
+  ion-textarea:not(.ion-color),
+  ion-select:not(.ion-color) {
+    --highlight-color-focused: var(--ion-text-color);
+  }
+
+  ion-range:not(.ion-color) {
+    --bar-background-active: var(--ion-text-color);
+    --knob-background: var(--ion-text-color);
+  }
+
+  ion-progress-bar:not(.ion-color) {
+    --progress-background: var(--ion-text-color);
+  }
+
+  // Explicit color="primary" on icons (e.g. Camilla DSP, soundcard picker) would be invisible.
+  ion-icon.ion-color-primary {
+    --ion-color-base: var(--ion-text-color) !important;
+  }
+
+  a {
+    color: var(--ion-text-color);
+  }
+}
