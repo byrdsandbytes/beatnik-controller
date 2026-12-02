@@ -165,3 +165,63 @@ ion-action-sheet.ios {
 ion-action-sheet.md {
   --button-background-selected-opacity: 0;
 }
+
+// Dark mode: our primary stays dark (#1d1d1e) because it is used as a background (toolbars, cards,
+// tab bar, solid buttons). Ionic also uses primary as a *foreground* colour for the elements below,
+// which makes them dark-on-dark. Use the text colour for those instead.
+@media (prefers-color-scheme: dark) {
+  ion-back-button {
+    --color: var(--ion-text-color);
+  }
+
+  // Clear / outline buttons, including toolbar buttons (clear by default on iOS).
+  ion-button.button-clear:not(.ion-color),
+  ion-button.button-outline:not(.ion-color) {
+    --color: var(--ion-text-color);
+    --border-color: var(--ion-text-color);
+  }
+
+  ion-toggle:not(.ion-color) {
+    --track-background-checked: var(--ion-text-color);
+    --handle-background-checked: var(--ion-color-primary);
+  }
+
+  ion-checkbox:not(.ion-color) {
+    --checkbox-background-checked: var(--ion-text-color);
+    --border-color-checked: var(--ion-text-color);
+    --checkmark-color: var(--ion-color-primary);
+  }
+
+  ion-radio:not(.ion-color) {
+    --color-checked: var(--ion-text-color);
+  }
+
+  ion-segment-button:not(.ion-color) {
+    --color-checked: var(--ion-text-color);
+    --indicator-color: var(--ion-text-color);
+  }
+
+  ion-input:not(.ion-color),
+  ion-textarea:not(.ion-color),
+  ion-select:not(.ion-color) {
+    --highlight-color-focused: var(--ion-text-color);
+  }
+
+  ion-range:not(.ion-color) {
+    --bar-background-active: var(--ion-text-color);
+    --knob-background: var(--ion-text-color);
+  }
+
+  ion-progress-bar:not(.ion-color) {
+    --progress-background: var(--ion-text-color);
+  }
+
+  // Explicit color="primary" on icons (e.g. Camilla DSP, soundcard picker) would be invisible.
+  ion-icon.ion-color-primary {
+    --ion-color-base: var(--ion-text-color) !important;
+  }
+
+  a {
+    color: var(--ion-text-color);
+  }
+}
