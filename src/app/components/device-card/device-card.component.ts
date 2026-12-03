@@ -1,18 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { Speaker } from 'src/app/model/speaker.model';
 import { Client, Group, Stream } from 'src/app/model/snapcast.model';
-import { artistText, groupName, isGroupOnline, sourceLabel, streamName } from 'src/app/model/stream-display';
-import { COVER_PLACEHOLDER, CoverDataService } from 'src/app/services/cover-data.service';
-import { SnapcastService } from 'src/app/services/snapcast.service';
+import { artistText, groupName, isGroupOnline, streamName } from 'src/app/model/stream-display';
 import { GENERIC_SPEAKER_IMAGE, speakerForGroup } from 'src/app/services/speaker-catalog.service';
 
 export type DeviceStatus = 'playing' | 'idle' | 'muted' | 'offline';
 
 /**
- * One room (Snapcast group) in the style of the stream card: speaker photo, current stream, state
- * and its speakers (clients) with volume. The card opens the room; a speaker chip opens that speaker.
+ * One room (Snapcast group), typography first: state and stream, room name, current track, a small
+ * speaker photo and its speakers (clients) by hostname with volume. The card opens the room; a speaker
+ * link opens that speaker.
  */
 @Component({
   selector: 'app-device-card',
@@ -23,9 +22,6 @@ export type DeviceStatus = 'playing' | 'idle' | 'muted' | 'offline';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeviceCardComponent {
-  private readonly covers = inject(CoverDataService);
-  private readonly snapcast = inject(SnapcastService);
-
   readonly group = input.required<Group>();
   readonly streams = input<Stream[]>([]);
   readonly speakers = input<Speaker[]>([]);
@@ -58,33 +54,22 @@ export class DeviceCardComponent {
     return labels[this.status()];
   });
 
-  /** Cover of the current stream, only if there is a real one (no placeholder badge). */
-  readonly cover = computed(() => {
-    const src = this.covers.coverSrc(this.stream()?.properties?.metadata, this.snapcast.serverHost);
-    return src === COVER_PLACEHOLDER ? null : src;
-  });
-
   readonly streamLabel = computed(() => {
     const stream = this.stream();
     return stream ? streamName(stream) : this.group().stream_id || 'No stream';
   });
 
-  readonly nowPlaying = computed(() => {
+  readonly trackTitle = computed(() => this.stream()?.properties?.metadata?.title ?? '');
+  readonly trackArtist = computed(() => {
     const stream = this.stream();
-    const title = stream?.properties?.metadata?.title;
-    if (!stream || !title) {
-      return '';
-    }
-    const artist = artistText(stream);
-    return artist ? `${title} — ${artist}` : title;
+    return stream && this.trackTitle() ? artistText(stream) : '';
   });
 
-  readonly sourceLabel = computed(() => {
-    const stream = this.stream();
-    return stream ? sourceLabel(stream) : '';
-  });
+  /** "Title — Artist", for the accessible label. */
+  readonly nowPlaying = computed(() =>
+    [this.trackTitle(), this.trackArtist()].filter(Boolean).join(' — '));
 
-  /** Speaker chips always show the hostname (the configured name is the room's job). */
+  /** Speakers are always listed by hostname the hostname (the configured name is the room's job). */
   clientName(client: Client): string {
     return client.host?.name || client.id;
   }

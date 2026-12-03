@@ -40,7 +40,7 @@
 
     <ng-template #cards>
       <section *ngIf="view.online.length">
-        <ion-list-header>
+        <ion-list-header class="section-header">
           <ion-label>Online <span class="count">{{ view.online.length }}</span></ion-label>
         </ion-list-header>
         <div class="row g-2 device-grid">
@@ -51,7 +51,7 @@
       </section>
 
       <section *ngIf="view.offline.length">
-        <ion-list-header>
+        <ion-list-header class="section-header">
           <ion-label>Offline <span class="count">{{ view.offline.length }}</span></ion-label>
         </ion-list-header>
         <div class="row g-2 device-grid">

@@ -1,3 +1,5 @@
+@use '../../../../theme/cards';
+
 // Dark sections in the style of the CamillaDSP panel (uppercase headers, flat primary cards).
 ion-card {
   box-shadow: none;
@@ -120,36 +122,7 @@ ion-card ion-note {
   }
 }
 
-.meter {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 10px;
-
-  i {
-    display: block;
-    width: 2px;
-    height: 100%;
-    background: var(--ion-color-success);
-    transform-origin: bottom;
-    animation: meter 0.9s ease-in-out infinite alternate;
-
-    &:nth-child(2) { animation-delay: -0.3s; }
-    &:nth-child(3) { animation-delay: -0.6s; }
-  }
-}
-
-@keyframes meter {
-  from { transform: scaleY(0.25); }
-  to { transform: scaleY(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .meter i {
-    animation: none;
-    transform: scaleY(0.7);
-  }
-}
+@include cards.meter;
 
 .title {
   margin: 0 0 4px;

@@ -1,19 +1,8 @@
 <ion-card class="stream-card" [class.idle]="!isPlaying()" [routerLink]="['/streams', stream().id]"
-  button="true" [attr.aria-label]="name() + ', ' + statusLabel()">
+  button="true" [attr.aria-label]="name() + ', ' + statusLabel() + (nowPlaying() ? ', ' + nowPlaying() : '')">
   <div class="body">
-    <div class="cover-wrap">
-      <img class="cover" [src]="cover()" (error)="onCoverError($event)" [alt]="'Cover of ' + (metadata()?.title || name())"
-        loading="lazy">
-      @if (sourceIcon(); as icon) {
-        <span class="source-badge" [attr.aria-label]="sourceLabel()">
-          <ion-icon [src]="icon" aria-hidden="true"></ion-icon>
-        </span>
-      }
-    </div>
-
     <div class="info">
-      <div class="top-row">
-        <span class="name">{{ name() }}</span>
+      <p class="eyebrow">
         <span class="status" [class.playing]="isPlaying()">
           @if (isPlaying()) {
             <span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -22,30 +11,34 @@
           }
           {{ statusLabel() }}
         </span>
-      </div>
-
-      @if (metadata()?.title; as title) {
-        <h2 class="title">{{ title }}</h2>
-        @if (artist()) {
-          <p class="artist">{{ artist() }}</p>
+        @if (sourceLabel()) {
+          <span class="context">{{ sourceLabel() }}</span>
         }
-        @if (albumLine()) {
-          <p class="album">{{ albumLine() }}</p>
+      </p>
+
+      <h2 class="title">{{ name() }}</h2>
+
+      @if (trackTitle(); as title) {
+        <p class="track">{{ title }}</p>
+        @if (trackArtist()) {
+          <p class="artist">{{ trackArtist() }}</p>
         }
       } @else {
-        <h2 class="title muted">Nothing playing</h2>
-        <p class="artist">{{ sourceLabel() }}</p>
+        <p class="track muted">Nothing playing</p>
       }
     </div>
+
+    <img class="thumb" [src]="cover()" (error)="onCoverError($event)" [alt]="'Cover of ' + (trackTitle() || name())"
+      loading="lazy">
   </div>
 
-  <div class="rooms">
-    @for (room of rooms(); track room.id) {
-      <span class="room" [class.offline]="!room.online">
-        <ion-icon name="volume-medium-outline" aria-hidden="true"></ion-icon>{{ room.name }}
-      </span>
-    } @empty {
-      <span class="room none">No rooms</span>
-    }
+  <div class="footer">
+    <div class="list">
+      @for (room of rooms(); track room.id) {
+        <span class="item" [class.offline]="!room.online">{{ room.name }}</span>
+      } @empty {
+        <span class="item none">No rooms</span>
+      }
+    </div>
   </div>
 </ion-card>

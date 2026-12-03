@@ -13,7 +13,7 @@
 
   <ng-container *ngIf="view$ | async as view; else noState">
     <section *ngIf="view.playing.length">
-      <ion-list-header>
+      <ion-list-header class="section-header">
         <ion-label>Playing <span class="count">{{ view.playing.length }}</span></ion-label>
       </ion-list-header>
       <div class="row g-2 stream-grid">
@@ -24,7 +24,7 @@
     </section>
 
     <section *ngIf="view.idle.length">
-      <ion-list-header>
+      <ion-list-header class="section-header">
         <ion-label>Idle <span class="count">{{ view.idle.length }}</span></ion-label>
       </ion-list-header>
       <div class="row g-2 stream-grid">
