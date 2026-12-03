@@ -106,7 +106,7 @@ ion-list-header:has(.meter-style-segment) {
 
 /* Toggles: visible track and knob on dark cards */
 ion-toggle {
-  --track-background: rgba(245, 243, 232, 0.25);
+  --track-background: rgba(var(--beatnik-cream-rgb), 0.25);
   --track-background-checked: var(--ion-color-secondary);
   --handle-background: var(--ion-color-light);
   --handle-background-checked: var(--ion-color-light);

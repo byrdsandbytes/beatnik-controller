@@ -1,37 +1,18 @@
-// Card colours: like the dashboard stream card in light mode (cream, soft shadow),
-// dark (primary) with cream text in dark mode.
-:host {
-  --card-bg: #f5f3e8; // cream
-  --card-border: transparent;
-  --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  --card-fg: var(--ion-color-primary); // charcoal
-  --card-fg-rgb: var(--ion-color-primary-rgb);
-}
-
-@media (prefers-color-scheme: dark) {
-  :host {
-    --card-bg: var(--ion-color-primary);
-    --card-border: var(--ion-background-color);
-    --card-shadow: none;
-    --card-fg: var(--ion-color-primary-contrast);
-    --card-fg-rgb: 245, 243, 232; // cream (primary-contrast-rgb is not cream in the theme)
-  }
-}
-
+// Colours come from the theme (--beatnik-card-*, src/theme/variables.scss).
 :host {
   display: block;
   height: 100%;
 }
 
 .device-card {
-  --background: var(--card-bg);
+  --background: var(--beatnik-card-background);
   margin: 0;
   height: 100%;
-  box-shadow: var(--card-shadow);
-  border: 1px solid var(--card-border);
+  box-shadow: var(--beatnik-card-shadow);
+  border: 1px solid var(--beatnik-card-border);
   display: flex;
   flex-direction: column;
-  --color: var(--card-fg);
+  --color: var(--beatnik-card-color);
 
   &.offline .speaker-wrap {
     opacity: 0.45;
@@ -49,11 +30,11 @@
   border-radius: inherit;
 
   &:active {
-    background: rgba(var(--card-fg-rgb), 0.04);
+    background: rgba(var(--beatnik-card-color-rgb), 0.04);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--card-fg);
+    outline: 2px solid var(--beatnik-card-color);
     outline-offset: -2px;
   }
 }
@@ -64,7 +45,7 @@
   width: 96px;
   height: 96px;
   border-radius: 0;
-  background: rgba(var(--card-fg-rgb), 0.06);
+  background: rgba(var(--beatnik-card-color-rgb), 0.06);
 }
 
 .speaker {
@@ -82,7 +63,7 @@
   height: 34px;
   object-fit: cover;
   border-radius: 0; // album art is always square
-  border: 2px solid var(--card-bg);
+  border: 2px solid var(--beatnik-card-background);
 }
 
 .info {
@@ -118,7 +99,7 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 0;
-  border: 1px solid rgba(var(--card-fg-rgb), 0.25);
+  border: 1px solid rgba(var(--beatnik-card-color-rgb), 0.25);
   color: var(--ion-color-medium);
 
   .dot {
@@ -129,7 +110,7 @@
   }
 
   &.playing {
-    color: var(--card-fg);
+    color: var(--beatnik-card-color);
     border-color: var(--ion-color-success);
   }
 
@@ -178,7 +159,7 @@
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--card-fg);
+  color: var(--beatnik-card-color);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,7 +176,7 @@
 }
 
 .now-playing {
-  color: var(--card-fg);
+  color: var(--beatnik-card-color);
 
   &.muted {
     color: var(--ion-color-medium);
@@ -222,8 +203,8 @@
   padding: 3px 8px;
   border-radius: 0;
   text-decoration: none;
-  background: rgba(var(--card-fg-rgb), 0.1);
-  color: var(--card-fg);
+  background: rgba(var(--beatnik-card-color-rgb), 0.1);
+  color: var(--beatnik-card-color);
 
   ion-icon {
     font-size: 0.85rem;
@@ -238,7 +219,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--card-fg);
+    outline: 2px solid var(--beatnik-card-color);
     outline-offset: 1px;
   }
 

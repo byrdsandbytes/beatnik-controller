@@ -1,7 +1,7 @@
 // Fullscreen now playing for wall displays: always dark, cream text, cover-coloured ambience.
 .now-playing {
   // Content colours per background (dark backgrounds: cream text; light: dark text).
-  --np-text-rgb: 245, 243, 232;
+  --np-text-rgb: var(--beatnik-cream-rgb);
   --np-cover-shadow: 0 3vmin 8vmin rgba(0, 0, 0, 0.55);
   --background: #0d0d0c;
   --color: rgb(var(--np-text-rgb));
@@ -220,7 +220,7 @@
 
 .control {
   margin: 0; // ion-button adds vertical margins, which put it out of line with the picker
-  --color: #f5f3e8;
+  --color: var(--beatnik-cream);
   --background: rgba(0, 0, 0, 0.35);
   --background-hover: rgba(0, 0, 0, 0.5);
   // Exception to the app's sharp-corner concept: the floating overlay controls of this fullscreen view are round.
@@ -241,15 +241,15 @@
   text-transform: none;
 
   &.active {
-    --background: rgba(245, 243, 232, 0.9);
-    --background-hover: rgba(245, 243, 232, 1);
+    --background: rgba(var(--beatnik-cream-rgb), 0.9);
+    --background-hover: rgba(var(--beatnik-cream-rgb), 1);
     --color: #0d0d0c;
   }
 }
 
 // --- Backgrounds (ambient = blurred cover backdrop, see .backdrop) ---
 .bg-dark {
-  --background: #1d1d1e;
+  --background: var(--beatnik-charcoal);
 }
 
 .bg-black {
@@ -258,18 +258,18 @@
 
 // Light: the app's cream with dark text and a softer cover shadow.
 .bg-light {
-  --background: #f5f3e8;
-  --np-text-rgb: 29, 29, 30;
+  --background: var(--beatnik-cream);
+  --np-text-rgb: var(--beatnik-charcoal-rgb);
   --np-cover-shadow: 0 2vmin 6vmin rgba(60, 52, 30, 0.25);
 
   // Translucent dark controls look muddy on cream: use solid charcoal pills instead.
   .control:not(.active) {
-    --background: rgba(29, 29, 30, 0.88);
-    --background-hover: #1d1d1e;
+    --background: rgba(var(--beatnik-charcoal-rgb), 0.88);
+    --background-hover: var(--beatnik-charcoal);
   }
 
   .background-picker {
-    background: rgba(29, 29, 30, 0.88);
+    background: rgba(var(--beatnik-charcoal-rgb), 0.88);
   }
 }
 
@@ -293,7 +293,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #f5f3e8;
+  color: var(--beatnik-cream);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
@@ -301,12 +301,12 @@
   cursor: pointer;
 
   &.active {
-    background: rgba(245, 243, 232, 0.9);
+    background: rgba(var(--beatnik-cream-rgb), 0.9);
     color: #0d0d0c;
   }
 
   &:focus-visible {
-    outline: 2px solid #f5f3e8;
+    outline: 2px solid var(--beatnik-cream);
     outline-offset: 2px;
   }
 }
@@ -315,14 +315,14 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 1px solid rgba(245, 243, 232, 0.5);
+  border: 1px solid rgba(var(--beatnik-cream-rgb), 0.5);
 
   &.swatch-ambient {
     background: conic-gradient(#c9822b, #6b3d1a, #3c5a2e, #c9822b);
   }
 
   &.swatch-dark {
-    background: #1d1d1e;
+    background: var(--beatnik-charcoal);
   }
 
   &.swatch-black {
@@ -330,7 +330,7 @@
   }
 
   &.swatch-light {
-    background: #f5f3e8;
+    background: var(--beatnik-cream);
   }
 }
 

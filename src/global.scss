@@ -133,12 +133,12 @@ ion-alert .alert-button {
 @media (prefers-color-scheme: dark) {
   // (Not var(--ion-color-light): the dark theme turns "light" into charcoal as well.)
   ion-alert {
-    --ion-color-primary: #f5f3e8;
-    --ion-color-primary-rgb: 245, 243, 232;
-    --ion-color-primary-contrast: #1d1d1e;
-    --ion-color-primary-contrast-rgb: 29, 29, 30;
-    --ion-color-primary-shade: #d8d6cc;
-    --ion-color-primary-tint: #f6f4ea;
+    --ion-color-primary: var(--beatnik-cream);
+    --ion-color-primary-rgb: var(--beatnik-cream-rgb);
+    --ion-color-primary-contrast: var(--beatnik-charcoal);
+    --ion-color-primary-contrast-rgb: var(--beatnik-charcoal-rgb);
+    --ion-color-primary-shade: var(--beatnik-cream-shade);
+    --ion-color-primary-tint: var(--beatnik-cream-tint);
   }
 }
 
@@ -180,7 +180,7 @@ ion-action-sheet.md {
   --button-background-selected-opacity: 0;
 }
 
-// Dark mode: our primary stays dark (#1d1d1e) because it is used as a background (toolbars, cards,
+// Dark mode: our primary stays dark (charcoal) because it is used as a background (toolbars, cards,
 // tab bar, solid buttons). Ionic also uses primary as a *foreground* colour for the elements below,
 // which makes them dark-on-dark. Use the text colour for those instead.
 @media (prefers-color-scheme: dark) {

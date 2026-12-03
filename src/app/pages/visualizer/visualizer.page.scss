@@ -1,6 +1,6 @@
 .visualizer {
-  --background: #1d1d1e; // the app's charcoal, same as the visualizer background
-  color: #f5f3e8;
+  --background: var(--beatnik-charcoal); // the app's charcoal, same as the visualizer background
+  color: var(--beatnik-cream);
 
   &.hide-cursor {
     cursor: none;
@@ -27,7 +27,7 @@
   padding: 8px 14px;
   font-size: 0.8rem;
   letter-spacing: 0.06em;
-  color: rgba(245, 243, 232, 0.75);
+  color: rgba(var(--beatnik-cream-rgb), 0.75);
   background: rgba(0, 0, 0, 0.35);
 }
 
@@ -54,7 +54,7 @@
 
 .control {
   margin: 0;
-  --color: #f5f3e8;
+  --color: var(--beatnik-cream);
   --background: rgba(0, 0, 0, 0.35);
   --background-hover: rgba(0, 0, 0, 0.5);
   --border-radius: 50%;
@@ -78,7 +78,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #f5f3e8;
+  color: var(--beatnik-cream);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
@@ -86,12 +86,12 @@
   cursor: pointer;
 
   &.active {
-    background: rgba(245, 243, 232, 0.9);
+    background: rgba(var(--beatnik-cream-rgb), 0.9);
     color: #0d0d0c;
   }
 
   &:focus-visible {
-    outline: 2px solid #f5f3e8;
+    outline: 2px solid var(--beatnik-cream);
     outline-offset: 2px;
   }
 }
