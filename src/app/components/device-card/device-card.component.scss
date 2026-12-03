@@ -210,6 +210,15 @@
     font-size: 0.85rem;
   }
 
+  max-width: 100%;
+
+  .client-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .volume {
     color: var(--ion-color-medium);
   }

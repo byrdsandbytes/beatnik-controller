@@ -77,4 +77,11 @@ describe('DeviceCardComponent', () => {
     expect(card.speakerModel()).toBe('');
     expect(card.speakerImage()).toContain('Beatnik_Generic_Black');
   });
+
+  it('labels speaker chips with the hostname, not the configured name', () => {
+    render(group());
+
+    expect(card.clientName(client('sp.1') as never)).toBe('sp.1-host');
+    expect(card.clientName({ id: 'no-host', config: { name: 'Kitchen' } } as never)).toBe('no-host');
+  });
 });

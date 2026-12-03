@@ -84,8 +84,9 @@ export class DeviceCardComponent {
     return stream ? sourceLabel(stream) : '';
   });
 
+  /** Speaker chips always show the hostname (the configured name is the room's job). */
   clientName(client: Client): string {
-    return client.config?.name || client.host?.name || client.id;
+    return client.host?.name || client.id;
   }
 
   onImageError(event: Event): void {
