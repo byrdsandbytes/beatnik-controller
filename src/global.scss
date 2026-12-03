@@ -128,6 +128,20 @@ ion-alert .alert-button {
   -webkit-tap-highlight-color: transparent !important;
 }
 
+// Dark mode: alerts take their button / radio / checkbox / focus colour from "primary", which is our
+// charcoal and disappears on the dark alert. Inside alerts, primary becomes cream.
+@media (prefers-color-scheme: dark) {
+  // (Not var(--ion-color-light): the dark theme turns "light" into charcoal as well.)
+  ion-alert {
+    --ion-color-primary: #f5f3e8;
+    --ion-color-primary-rgb: 245, 243, 232;
+    --ion-color-primary-contrast: #1d1d1e;
+    --ion-color-primary-contrast-rgb: 29, 29, 30;
+    --ion-color-primary-shade: #d8d6cc;
+    --ion-color-primary-tint: #f6f4ea;
+  }
+}
+
 // Action sheets: always dark (primary), also in light mode, to match the dark player toolbar.
 // Ionic sets these variables on `.sc-ion-action-sheet-{mode}-h` (one class), so we need
 // element + mode class to win: `ion-action-sheet.ios` / `ion-action-sheet.md`.
