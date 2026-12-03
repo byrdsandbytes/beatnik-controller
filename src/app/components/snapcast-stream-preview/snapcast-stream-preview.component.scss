@@ -1,3 +1,8 @@
+// Same subtle neumorphic shadow as the stream and device cards (theme: --beatnik-card-shadow).
+ion-card {
+    box-shadow: var(--beatnik-card-shadow);
+}
+
 .cover-image {
     width: 100%;
     height: 100%;

@@ -196,7 +196,11 @@
   --beatnik-card-color: var(--ion-color-primary);
   --beatnik-card-color-rgb: var(--ion-color-primary-rgb);
   --beatnik-card-border: transparent;
-  --beatnik-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  // Subtle neumorphism (like the dashboard buttons, flatter): lit from the top left, warm shadow mixed
+  // from the cream so it never turns grey. Previous flat shadow: 0 4px 16px rgba(0, 0, 0, 0.12).
+  --beatnik-card-shadow:
+    5px 5px 12px color-mix(in srgb, var(--beatnik-cream) 80%, #5c5232),
+    -5px -5px 12px color-mix(in srgb, var(--beatnik-cream) 40%, white);
 
   // Beatnik poster palette (the visualizer's Waves colours, see BEATNIK_PALETTE in visualizer-engine.ts).
   // Cream is --ion-color-light. Use as color="mustard" on Ionic components or var(--ion-color-mustard).
