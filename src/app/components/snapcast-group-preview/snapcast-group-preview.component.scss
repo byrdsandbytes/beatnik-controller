@@ -43,7 +43,9 @@
   }
 }
 
+// Flat on the page: page colour behind the cover and speaker (cream, ink in dark mode).
 ion-card {
+  --background: var(--ion-background-color);
   box-shadow: none;
 }
 

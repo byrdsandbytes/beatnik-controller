@@ -86,6 +86,8 @@
   --beatnik-cream-tint: #f6f4ea;
   --beatnik-charcoal: #1d1d1e;
   --beatnik-charcoal-rgb: 29, 29, 30;
+  --beatnik-ink: #141415; // dark mode page: one step below charcoal, so raised (neumorphic) cards still cast a shadow
+  --beatnik-ink-rgb: 20, 20, 21;
 
   --ion-color-primary: #1d1d1e;
   --ion-color-primary-rgb: 29, 29, 30;
@@ -191,16 +193,26 @@
     font-size: 12px;
   }
 
-  // Cards (stream & device cards): cream with a soft shadow, charcoal in dark mode (see the dark block).
-  --beatnik-card-background: var(--beatnik-cream);
-  --beatnik-card-color: var(--ion-color-primary);
-  --beatnik-card-color-rgb: var(--ion-color-primary-rgb);
+  // Cards (stream & device cards): charcoal with cream text in both modes, raised with the neumorphic shadow.
+  --beatnik-card-background: var(--beatnik-charcoal);
+  --beatnik-card-color: var(--beatnik-cream);
+  --beatnik-card-color-rgb: var(--beatnik-cream-rgb);
+  --beatnik-card-muted: rgba(var(--beatnik-cream-rgb), 0.6); // secondary text (Ionic's medium is tuned for the page)
   --beatnik-card-border: transparent;
-  // Subtle neumorphism (like the dashboard buttons, flatter): lit from the top left, warm shadow mixed
-  // from the cream so it never turns grey. Previous flat shadow: 0 4px 16px rgba(0, 0, 0, 0.12).
-  --beatnik-card-shadow:
-    5px 5px 12px color-mix(in srgb, var(--beatnik-cream) 80%, #5c5232),
-    -5px -5px 12px color-mix(in srgb, var(--beatnik-cream) 40%, white);
+  --beatnik-card-shadow: var(--beatnik-neu-shadow);
+
+  // Neumorphism ("soft UI", cards and the dashboard buttons): lit from the top left. The shadow is mixed from
+  // the cream so it stays warm, never grey. Tune it here for the whole app. The full shadows are repeated in
+  // the dark block, because a var() inside a variable is resolved where that variable is defined.
+  --beatnik-neu-shadow-color: color-mix(in srgb, var(--beatnik-cream) 84%, #5c5232);
+  --beatnik-neu-highlight-color: color-mix(in srgb, var(--beatnik-cream) 70%, white);
+  --beatnik-neu-shadow:
+    4px 4px 10px var(--beatnik-neu-shadow-color),
+    -4px -4px 10px var(--beatnik-neu-highlight-color);
+  // Pressed / flattened
+  --beatnik-neu-shadow-pressed:
+    1px 1px 2px var(--beatnik-neu-shadow-color),
+    -1px -1px 2px var(--beatnik-neu-highlight-color);
 
   // Beatnik poster palette (the visualizer's Waves colours, see BEATNIK_PALETTE in visualizer-engine.ts).
   // Cream is --ion-color-light. Use as color="mustard" on Ionic components or var(--ion-color-mustard).
@@ -356,11 +368,17 @@
     --ion-color-light-shade: #1e2023;
     --ion-color-light-tint: #383a3e;
 
-    --beatnik-card-background: var(--ion-color-primary);
-    --beatnik-card-color: var(--ion-color-primary-contrast);
-    --beatnik-card-color-rgb: var(--ion-color-primary-contrast-rgb);
-    --beatnik-card-border: var(--ion-background-color);
-    --beatnik-card-shadow: none;
+    --beatnik-card-shadow: var(--beatnik-neu-shadow); // re-resolve with the dark shadow colours
+
+    // Neumorphism on the ink page: soft shadow and a faint highlight (see the light block).
+    --beatnik-neu-shadow-color: rgba(0, 0, 0, 0.4);
+    --beatnik-neu-highlight-color: rgba(255, 255, 255, 0.03);
+    --beatnik-neu-shadow:
+      3px 3px 8px var(--beatnik-neu-shadow-color),
+      -3px -3px 8px var(--beatnik-neu-highlight-color);
+    --beatnik-neu-shadow-pressed:
+      1px 1px 2px var(--beatnik-neu-shadow-color),
+      -1px -1px 2px var(--beatnik-neu-highlight-color);
   }
 
   /*
@@ -369,8 +387,8 @@
    */
 
   .ios body {
-    --ion-background-color: #000000;
-    --ion-background-color-rgb: 29, 29, 30;
+    --ion-background-color: var(--beatnik-ink);
+    --ion-background-color-rgb: var(--beatnik-ink-rgb);
 
     --ion-text-color: #ffffff;
     --ion-text-color-rgb: 255, 255, 255;
@@ -395,9 +413,9 @@
     --ion-color-step-900: #e6e6e6;
     --ion-color-step-950: #f2f2f2;
 
-    --ion-item-background: #000000;
+    --ion-item-background: var(--beatnik-ink);
 
-    --ion-card-background: #000000;
+    --ion-card-background: var(--beatnik-charcoal);
   }
 
   .ios ion-modal {
@@ -412,8 +430,8 @@
    */
 
   .md body {
-    --ion-background-color: #121212;
-    --ion-background-color-rgb: 18, 18, 18;
+    --ion-background-color: var(--beatnik-ink);
+    --ion-background-color-rgb: var(--beatnik-ink-rgb);
 
     --ion-text-color: #ffffff;
     --ion-text-color-rgb: 255, 255, 255;

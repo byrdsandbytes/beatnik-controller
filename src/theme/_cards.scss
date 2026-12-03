@@ -96,7 +96,7 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--ion-color-medium);
+    color: var(--beatnik-card-muted);
   }
 
   .status {
@@ -113,7 +113,7 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--ion-color-medium);
+      background: var(--beatnik-card-muted);
     }
 
     &.muted .dot {
@@ -160,13 +160,13 @@
 
     &.muted {
       font-weight: 400;
-      color: var(--ion-color-medium);
+      color: var(--beatnik-card-muted);
     }
   }
 
   .artist {
     font-size: 0.8rem;
-    color: var(--ion-color-medium);
+    color: var(--beatnik-card-muted);
   }
 
   .thumb {
@@ -216,7 +216,7 @@
 
     &.none {
       margin-left: var(--separator-width);
-      color: var(--ion-color-medium);
+      color: var(--beatnik-card-muted);
     }
   }
 }
@@ -244,7 +244,7 @@
       font-weight: 600;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--ion-color-medium);
+      color: var(--ion-color-medium); // on the page, not on a card
     }
   }
 

@@ -6,7 +6,7 @@
 .device-card.offline {
   .title,
   .track {
-    color: var(--ion-color-medium);
+    color: var(--beatnik-card-muted);
   }
 
   .thumb {
@@ -47,6 +47,6 @@ a.item {
 .volume {
   margin-left: 8px;
   white-space: nowrap;
-  color: var(--ion-color-medium);
+  color: var(--beatnik-card-muted);
   font-variant-numeric: tabular-nums;
 }

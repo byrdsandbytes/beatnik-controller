@@ -1,15 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="Ebene_1" data-name="Ebene 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
-  <defs>
-    <style>
-      .cls-1 {
-        fill: #f5f3e8;
-      }
-    </style>
-  </defs>
-  <rect class="cls-1" width="400" height="400"/>
-  <g>
-    <circle cx="200" cy="200" r="182.23"/>
-    <circle class="cls-1" cx="200" cy="200" r="43.26"/>
-  </g>
+<!-- Vinyl from the cover art placeholder, as a one-colour icon (ion-icon fills it with the icon colour). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <path fill-rule="evenodd" d="M200 17.77A182.23 182.23 0 1 0 200 382.23A182.23 182.23 0 1 0 200 17.77ZM200 156.74A43.26 43.26 0 1 0 200 243.26A43.26 43.26 0 1 0 200 156.74Z"/>
 </svg>
