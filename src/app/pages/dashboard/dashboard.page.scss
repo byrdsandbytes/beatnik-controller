@@ -86,6 +86,11 @@
 
 
 
+  // Last section: keep the streams clear of the player sheet (initial breakpoint 25% of the screen)
+  .streams-section {
+    padding-bottom: calc(25vh + 24px);
+  }
+
   .page-padding-bottom{
     margin-bottom: 300px;
   }
