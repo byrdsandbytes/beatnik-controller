@@ -1,4 +1,4 @@
-<ion-card color="primary" class="stream-card" [class.idle]="!isPlaying()" [routerLink]="['/streams', stream().id]"
+<ion-card class="stream-card" [class.idle]="!isPlaying()" [routerLink]="['/streams', stream().id]"
   button="true" [attr.aria-label]="name() + ', ' + statusLabel()">
   <div class="body">
     <div class="cover-wrap">

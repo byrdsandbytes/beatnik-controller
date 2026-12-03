@@ -1,4 +1,4 @@
-<ion-card color="primary" class="device-card" [class.offline]="status() === 'offline'">
+<ion-card class="device-card" [class.offline]="status() === 'offline'">
   <!-- Upper part opens the room; the speaker chips below are their own links (no nested links). -->
   <a class="body" [routerLink]="['/devices', group().id]" [attr.aria-label]="name() + ', ' + statusLabel()">
     <div class="speaker-wrap">
