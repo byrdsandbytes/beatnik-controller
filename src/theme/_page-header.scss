@@ -7,11 +7,16 @@
 //         <ion-toolbar class="ion-margin-top"><ion-title size="large">…</ion-title></ion-toolbar>
 //       </ion-header>
 //       …
-// The Bootstrap .container (12px gutter) plus the toolbar's 16px puts the large title and the content at 28px.
+// The .container keeps the centred column on wide screens but drops Bootstrap's 12px side padding:
+// the headers, cards and list items bring their own 16px, so title and content start at 16px on a phone.
 
-$inset: 28px;
+$inset: 16px;
 
 @mixin tab-page {
+  .container {
+    padding-inline: 0;
+  }
+
   // Material has no large title: line its toolbar title up with the content instead (default 20px).
   ion-title.md {
     padding-inline: $inset;

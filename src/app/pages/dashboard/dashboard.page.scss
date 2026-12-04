@@ -4,6 +4,7 @@
 
 .fab-row{
     min-height: 80px;
+    --bs-gutter-x: 0; // no negative side margins: the tab page container has no padding to absorb them
 }
 
 // Neumorphic ("soft UI") buttons: the button is the page colour; shadows from the theme (--beatnik-neu-*).
@@ -109,7 +110,7 @@
 
   .fab-label{
     font-size: 8px;
-    width: 80%;
+    max-width: 16ch; // a narrow block under the button: "5/6 Client(s) / playing", "Online: 04.12.26 / 09:47:56"
     text-align: center;
   }
 

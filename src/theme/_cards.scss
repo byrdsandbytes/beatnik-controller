@@ -242,8 +242,11 @@
 
 // A page listing cards in sections ("ONLINE 5", "PLAYING 2"). $grid: the class of the card grid.
 @mixin card-list-page($grid) {
+  // Bootstrap row: keep it inside the page (no negative side margins, the tab page container has no padding);
+  // 12px + the columns' 4px gutter puts the cards at 16px.
   #{$grid} {
-    padding: 0 16px;
+    margin-inline: 0;
+    padding: 0 12px;
   }
 
   @include section-header;
