@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FullscreenService } from './fullscreen.service';
+import { FullscreenService, fullscreenAvailable } from './fullscreen.service';
 
 describe('FullscreenService', () => {
   let service: FullscreenService;
@@ -30,5 +30,11 @@ describe('FullscreenService', () => {
     element.and.returnValue(document.documentElement);
     service.toggle();
     expect(exit).toHaveBeenCalled();
+  });
+
+  it('is never offered inside the native app (it breaks the app layout there)', () => {
+    spyOnProperty(document, 'fullscreenEnabled', 'get').and.returnValue(true);
+    expect(fullscreenAvailable(true)).toBeFalse();
+    expect(fullscreenAvailable(false)).toBeTrue();
   });
 });

@@ -8,7 +8,7 @@
   }
 
   <nav class="controls" [class.visible]="controlsVisible()" aria-label="Visualizer controls">
-    <ion-button fill="clear" class="control" (click)="close()" aria-label="Close">
+    <ion-button fill="clear" class="control close" (click)="close()" aria-label="Close">
       <ion-icon slot="icon-only" name="close"></ion-icon>
     </ion-button>
     <div class="mode-picker" role="radiogroup" aria-label="Scene">
@@ -20,7 +20,7 @@
       }
     </div>
     @if (fullscreen.available) {
-      <ion-button fill="clear" class="control" (click)="fullscreen.toggle()"
+      <ion-button fill="clear" class="control fullscreen" (click)="fullscreen.toggle()"
         [attr.aria-label]="fullscreen.active() ? 'Exit fullscreen' : 'Fullscreen'">
         <ion-icon slot="icon-only" [name]="fullscreen.active() ? 'contract-outline' : 'expand-outline'"></ion-icon>
       </ion-button>

@@ -38,7 +38,8 @@
       "manufacturer": "Akai",
       "model": "SW-155",
       "year": 1970,
-      "type": "Bookshelf"
+      "type": "Bookshelf",
+      "hidden": true
     },
     {
       "id": "sp.6",
@@ -110,7 +111,8 @@
       "manufacturer": "KEF",
       "model": "LS50 Meta Carbon Black",
       "year": 2020,
-      "type": "Bookshelf"
+      "type": "Bookshelf",
+      "hidden": true
     },
     {
       "id": "sp.15",
@@ -118,7 +120,8 @@
       "manufacturer": "KEF",
       "model": "LS50 Meta Mineral White",
       "year": 2020,
-      "type": "Bookshelf"
+      "type": "Bookshelf",
+      "hidden": true
     },
     {
       "id": "sp.16",
@@ -126,7 +129,8 @@
       "manufacturer": "KEF",
       "model": "LS50 Meta Moss Green",
       "year": 2020,
-      "type": "Bookshelf"
+      "type": "Bookshelf",
+      "hidden": true
     },
     {
       "id": "sp.17",
@@ -134,7 +138,8 @@
       "manufacturer": "KEF",
       "model": "LS50 Meta Sand Shell",
       "year": 2020,
-      "type": "Bookshelf"
+      "type": "Bookshelf",
+      "hidden": true
     },
     {
       "id": "sp.18",
@@ -142,7 +147,8 @@
       "manufacturer": "Piega",
       "model": "TS 3 Aluminium",
       "year": 2006,
-      "type": "Bookshelf"
+      "type": "Bookshelf",
+      "hidden": true
     },
     {
       "id": "sp.19",

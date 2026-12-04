@@ -1,12 +1,16 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 
 /**
  * Browser Fullscreen API (hides the browser UI, e.g. Safari on an iPad on the wall).
- * Not available everywhere (e.g. iPhone Safari, some WebViews): check `available` before offering it.
+ * Not available everywhere (e.g. iPhone Safari): check `available` before offering it.
+ *
+ * Never in the native apps: they already run edge to edge, and recent iOS WebViews do offer the API, but
+ * the app layout doesn't recover after leaving it (page shrunk, white bars after navigating back).
  */
 @Injectable({ providedIn: 'root' })
 export class FullscreenService implements OnDestroy {
-  readonly available = typeof document !== 'undefined' && !!document.fullscreenEnabled;
+  readonly available = fullscreenAvailable(Capacitor.isNativePlatform());
   /** True while the page is in fullscreen (also when left with Esc / system gestures). */
   readonly active = signal(typeof document !== 'undefined' && !!document.fullscreenElement);
 
@@ -36,4 +40,9 @@ export class FullscreenService implements OnDestroy {
       document.exitFullscreen().catch(() => { /* already left */ });
     }
   }
+}
+
+/** Browser fullscreen can be offered: the API exists and we're not inside the native app. */
+export function fullscreenAvailable(isNativeApp: boolean): boolean {
+  return !isNativeApp && typeof document !== 'undefined' && !!document.fullscreenEnabled;
 }

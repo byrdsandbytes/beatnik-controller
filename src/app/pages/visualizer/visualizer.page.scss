@@ -21,8 +21,9 @@
   position: fixed;
   z-index: 2;
   left: 50%;
-  bottom: calc(6vmin + var(--ion-safe-area-bottom, 0px));
+  bottom: calc(2vmin + 64px + var(--ion-safe-area-bottom, 0px)); // above the scene picker
   transform: translateX(-50%);
+  white-space: nowrap; // centred with left 50%: would otherwise wrap at half the screen width
   margin: 0;
   padding: 8px 14px;
   font-size: 0.8rem;
@@ -32,23 +33,46 @@
 }
 
 // Overlay controls: same round style as the Now Playing fullscreen (the agreed exception to sharp corners).
+// Spread over the screen so they never wrap on a phone: close top left, fullscreen top right, scenes bottom centre.
 .controls {
+  --inset: 2vmin;
   position: fixed;
   z-index: 3;
-  top: calc(2vmin + var(--ion-safe-area-top, 0px));
-  left: calc(2vmin + var(--ion-safe-area-left, 0px));
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  max-width: calc(100vw - 4vmin);
-  gap: 4px;
+  inset: 0;
   opacity: 0;
-  pointer-events: none;
+  pointer-events: none; // the overlay itself never blocks taps on the canvas
   transition: opacity 0.4s ease;
+
+  > * {
+    position: absolute;
+    pointer-events: none;
+  }
 
   &.visible {
     opacity: 1;
-    pointer-events: auto;
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+
+  .close {
+    top: calc(var(--inset) + var(--ion-safe-area-top, 0px));
+    left: calc(var(--inset) + var(--ion-safe-area-left, 0px));
+  }
+
+  .fullscreen {
+    top: calc(var(--inset) + var(--ion-safe-area-top, 0px));
+    right: calc(var(--inset) + var(--ion-safe-area-right, 0px));
+  }
+
+  .mode-picker {
+    bottom: calc(var(--inset) + var(--ion-safe-area-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 2 * var(--inset));
+    overflow-x: auto; // with Rails unlocked (5 scenes) the narrowest phones scroll instead of wrapping
+    scrollbar-width: none;
   }
 }
 
@@ -73,6 +97,8 @@
 }
 
 .mode-option {
+  flex: 0 0 auto;
+  white-space: nowrap;
   height: 100%;
   padding: 0 14px;
   border: 0;
