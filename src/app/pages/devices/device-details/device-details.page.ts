@@ -88,7 +88,7 @@ export class DeviceDetailsPage implements OnInit {
       console.error('DeviceDetailsPage: No client address available for the visualizer');
       return;
     }
-    this.router.navigate(['/visualizer'], { queryParams: { url: `ws://${ip}:1234` } });
+    this.router.navigate(['/visualizer'], { queryParams: { url: `ws://${ip}:1234`, group: this.id } });
   }
 
   async openCamillaDspFullscreen(): Promise<void> {

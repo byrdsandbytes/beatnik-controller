@@ -1,5 +1,6 @@
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
 import { RailsScene } from './rails-scene';
+import { SynthScene } from './synth-scene';
 
 /**
  * Calm, level-driven visuals in the Beatnik style: a 60s/70s poster palette on the app's charcoal,
@@ -15,8 +16,10 @@ import { RailsScene } from './rails-scene';
  * so quiet music stays calmer than loud music and silence stays still).
  */
 
-export type VisualizerScene = 'lava' | 'lamp' | 'waves' | 'rails';
-export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'lamp', 'waves', 'rails'];
+export type VisualizerScene = 'lava' | 'lamp' | 'waves' | 'synth' | 'rails';
+export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'lamp', 'waves', 'synth', 'rails'];
+/** Scenes that paint the whole screen themselves (no motion-blur trail, no beat ripples). */
+const FULL_FRAME_SCENES: VisualizerScene[] = ['synth', 'rails'];
 
 /** Beatnik / hippie poster palette (on charcoal). Same colours as the theme: --ion-color-mustard, -orange, -rust, -olive, -teal, -light. */
 export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
@@ -150,6 +153,8 @@ export class VisualizerEngine {
   private previousPeak = 0;
   /** The train ride scene keeps its own world (track, poles, speed). */
   readonly rails = new RailsScene();
+  /** The 80s synthwave scene (grid floor, neon horizon). */
+  readonly synth = new SynthScene();
   private ripples: Ripple[] = [];
   private time = 0;
   private lastFrame = 0;
@@ -230,9 +235,9 @@ export class VisualizerEngine {
 
     // Background: soft motion blur; during a scene change the old picture fades out slowly.
     // (Rails paints the whole screen itself, so it only needs this while crossfading.)
-    const trail = { lava: 0.22, lamp: 0.3, waves: 0.35, rails: 1 }[this.currentScene];
+    const trail = { lava: 0.22, lamp: 0.3, waves: 0.35, synth: 1, rails: 1 }[this.currentScene];
     ctx.globalCompositeOperation = 'source-over';
-    if (fadeIn < 1 || this.currentScene !== 'rails') {
+    if (fadeIn < 1 || !FULL_FRAME_SCENES.includes(this.currentScene)) {
       ctx.globalAlpha = fadeIn < 1 ? Math.min(trail, 0.05) : trail;
       ctx.fillStyle = BACKGROUND;
       ctx.fillRect(0, 0, this.width, this.height);
@@ -242,6 +247,12 @@ export class VisualizerEngine {
     switch (this.currentScene) {
       case 'lamp': this.drawLamp(); break;
       case 'waves': this.drawWaves(); break;
+      case 'synth': {
+        const input = { level: this.level, left: this.energy.left, right: this.energy.right, time: this.time, calm: this.calm };
+        this.synth.update(dt, input);
+        this.synth.draw(ctx, this.width, this.height, now, input);
+        break;
+      }
       case 'rails': {
         const input = { level: this.level, left: this.energy.left, right: this.energy.right, time: this.time, calm: this.calm };
         this.rails.update(dt, now, input);
@@ -251,8 +262,8 @@ export class VisualizerEngine {
       default: this.drawLava();
     }
     ctx.globalAlpha = 1;
-    if (this.currentScene !== 'rails' && this.currentScene !== 'lamp') {
-      this.drawRipples(now); // Rails shows the beats as passing telegraph poles, the lamp its swelling wax
+    if (!FULL_FRAME_SCENES.includes(this.currentScene) && this.currentScene !== 'lamp') {
+      this.drawRipples(now); // Rails shows beats as passing poles, Synth as a horizon flash, the lamp as swelling wax
     }
     this.drawFinish();
     ctx.restore();
@@ -286,6 +297,7 @@ export class VisualizerEngine {
     if (peak >= DRUM_THRESHOLD && this.previousPeak < DRUM_THRESHOLD && now - this.lastDrum >= MIN_DRUM_INTERVAL_MS) {
       this.lastDrum = now;
       this.rails.onDrum(now, this.calm);
+      this.synth.onDrum(now, this.calm);
     }
     this.previousPeak = peak;
   }

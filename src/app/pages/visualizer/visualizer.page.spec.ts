@@ -2,13 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { Preferences } from '@capacitor/preferences';
 import { AlertController, IonicModule, NavController } from '@ionic/angular';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
 import { CamillaDspService, ConnectionStatus } from 'src/app/services/camilla-dsp.service';
 import { KioskService } from 'src/app/services/kiosk.service';
 import { MUSTARD } from './visualizer-engine';
 import { isTrainAnswer, VisualizerPage } from './visualizer.page';
+import { SnapcastService } from 'src/app/services/snapcast.service';
 
 describe('VisualizerPage', () => {
   let fixture: ComponentFixture<VisualizerPage>;
@@ -42,6 +43,7 @@ describe('VisualizerPage', () => {
         { provide: KioskService, useValue: kiosk },
         { provide: AlertController, useValue: alertController },
         { provide: NavController, useValue: jasmine.createSpyObj('NavController', ['back']) },
+        { provide: SnapcastService, useValue: { state$: of(null) } },
       ],
     });
     fixture = TestBed.createComponent(VisualizerPage);

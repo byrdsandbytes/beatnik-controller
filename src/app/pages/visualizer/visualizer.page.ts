@@ -2,11 +2,14 @@ import { Component, computed, ElementRef, HostListener, OnDestroy, signal, ViewC
 import { ActivatedRoute } from '@angular/router';
 import { Preferences } from '@capacitor/preferences';
 import { AlertController, NavController } from '@ionic/angular';
-import { Subscription } from 'rxjs';
+import { distinctUntilChanged, map, Subscription } from 'rxjs';
+import { artistText } from 'src/app/model/stream-display';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { CamillaDspService, ConnectionStatus } from 'src/app/services/camilla-dsp.service';
 import { FullscreenService } from 'src/app/services/fullscreen.service';
 import { KioskService } from 'src/app/services/kiosk.service';
+import { SnapcastService } from 'src/app/services/snapcast.service';
+import { SynthTrack } from './synth-scene';
 import { levelsToSample, MUSTARD, VISUALIZER_SCENES, VisualizerEngine, VisualizerScene } from './visualizer-engine';
 
 export type VisualizerMode = VisualizerScene | 'auto';
@@ -15,6 +18,7 @@ export const VISUALIZER_MODES: { value: VisualizerMode; label: string }[] = [
   { value: 'lava', label: 'Lava' },
   { value: 'lamp', label: 'Lamp' },
   { value: 'waves', label: 'Waves' },
+  { value: 'synth', label: 'Synth' },
   { value: 'rails', label: 'Rails' },
   { value: 'auto', label: 'Auto' },
 ];
@@ -34,8 +38,9 @@ export function isTrainAnswer(answer: unknown): boolean {
 }
 
 /**
- * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234`.
- * Scenes: Lava, Lamp (a lava lamp), Waves, Rails (a train ride: drum hits become passing telegraph poles),
+ * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234&group=<id>`.
+ * With a Snapcast group the Synth scene also shows the song playing in that room (artist, title, album).
+ * Scenes: Lava, Lamp (a lava lamp), Waves, Synth (80s synthwave), Rails (a train ride: drum hits become passing telegraph poles),
  * or Auto (slow crossfading cycle). The choice is saved in the user preferences.
  *
  * Easter egg: Rails is hidden until unlocked. In fullscreen on the Waves scene, double tap a mustard wave
@@ -51,6 +56,8 @@ export class VisualizerPage implements OnDestroy {
   @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
 
   readonly url = this.route.snapshot.queryParamMap.get('url') || 'ws://beatnik-server.local:1234';
+  /** The room (Snapcast group) whose song is shown, if any. */
+  readonly groupId = this.route.snapshot.queryParamMap.get('group');
   readonly trainEgg = signal(false);
   readonly modes = computed(() => VISUALIZER_MODES.filter(m => m.value !== 'rails' || this.trainEgg()));
   readonly mode = signal<VisualizerMode>('auto');
@@ -76,6 +83,7 @@ export class VisualizerPage implements OnDestroy {
     private alertController: AlertController,
     private kiosk: KioskService,
     readonly fullscreen: FullscreenService,
+    private snapcast: SnapcastService,
   ) { }
 
   ionViewDidEnter(): void {
@@ -87,6 +95,7 @@ export class VisualizerPage implements OnDestroy {
 
     this.loadMode();
     this.connect();
+    this.watchTrack();
     this.kiosk.enter();
     this.revealControls();
     this.start();
@@ -114,6 +123,23 @@ export class VisualizerPage implements OnDestroy {
     this.subscriptions.add(this.camilla.signalLevels$.subscribe(levels => {
       this.engine?.setLevels(levelsToSample(levels));
     }));
+  }
+
+  // --- Snapcast: the song playing in the room ---
+
+  private watchTrack(): void {
+    if (!this.groupId) {
+      return;
+    }
+    this.subscriptions.add(this.snapcast.state$.pipe(
+      map((state): SynthTrack | null => {
+        const group = state?.server.groups.find(g => g.id === this.groupId);
+        const stream = state?.server.streams.find(s => s.id === group?.stream_id);
+        const meta = stream?.properties?.metadata;
+        return meta?.title ? { artist: artistText(stream!), title: meta.title, album: meta.album ?? '' } : null;
+      }),
+      distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+    ).subscribe(track => this.engine?.synth.setTrack(track)));
   }
 
   // --- animation ---
