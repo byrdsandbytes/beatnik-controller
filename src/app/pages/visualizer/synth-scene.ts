@@ -302,7 +302,7 @@ function triangleSize(width: number, height: number): number {
 }
 
 /** Largest font size (down to `min`) at which `text` fits `maxWidth`; below that it's shortened with "…". */
-function fitText(
+export function fitText(
   ctx: CanvasRenderingContext2D, text: string, font: (size: number) => string, maxWidth: number, start: number, min: number,
 ): { text: string; size: number } {
   let size = Math.max(min, Math.round(start));

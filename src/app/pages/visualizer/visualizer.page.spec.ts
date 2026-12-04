@@ -7,8 +7,8 @@ import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
 import { CamillaDspService, ConnectionStatus } from 'src/app/services/camilla-dsp.service';
 import { KioskService } from 'src/app/services/kiosk.service';
-import { MUSTARD } from './visualizer-engine';
-import { isTrainAnswer, VisualizerPage } from './visualizer.page';
+import { MUSTARD, TEAL } from './visualizer-engine';
+import { isCamillaAnswer, isTrainAnswer, VisualizerPage } from './visualizer.page';
 import { SnapcastService } from 'src/app/services/snapcast.service';
 
 describe('VisualizerPage', () => {
@@ -22,7 +22,8 @@ describe('VisualizerPage', () => {
 
   beforeEach(async () => {
     await Preferences.remove({ key: UserPreference.VISUALIZER_MODE });
-    await Preferences.remove({ key: UserPreference.TRAIN_EGG });
+    await Preferences.remove({ key: UserPreference.RAILS_UNLOCKED });
+    await Preferences.remove({ key: UserPreference.SYNTH_UNLOCKED });
     alertController = jasmine.createSpyObj<AlertController>('AlertController', ['create']);
     alertController.create.and.resolveTo({
       present: () => Promise.resolve(),
@@ -55,7 +56,8 @@ describe('VisualizerPage', () => {
   afterEach(async () => {
     page.ngOnDestroy();
     await Preferences.remove({ key: UserPreference.VISUALIZER_MODE });
-    await Preferences.remove({ key: UserPreference.TRAIN_EGG });
+    await Preferences.remove({ key: UserPreference.RAILS_UNLOCKED });
+    await Preferences.remove({ key: UserPreference.SYNTH_UNLOCKED });
   });
 
   it('connects to CamillaDSP and polls levels once connected', () => {
@@ -88,23 +90,30 @@ describe('VisualizerPage', () => {
     expect(camilla.release).toHaveBeenCalledTimes(1);
   });
 
+  it('starts on the VU meters when no scene was chosen yet', () => {
+    expect(page.mode()).toBe('vu');
+    expect(page.scene()).toBe('vu');
+    expect(page.modes()[0].value).toBe('vu');
+  });
+
   it('switches scenes, saves the choice, and cycles in auto', async () => {
-    page.setMode('lamp');
-    expect(page.scene()).toBe('lamp');
-    expect(page.engine!.scene).toBe('lamp');
+    page.setMode('lava');
+    expect(page.scene()).toBe('lava');
+    expect(page.engine!.scene).toBe('lava');
     await new Promise(resolve => setTimeout(resolve));
-    expect((await Preferences.get({ key: UserPreference.VISUALIZER_MODE })).value).toBe('lamp');
+    expect((await Preferences.get({ key: UserPreference.VISUALIZER_MODE })).value).toBe('lava');
 
     page.setMode('auto');
     page.nextScene();
     expect(page.scene()).toBe('waves');
   });
 
-  describe('train easter egg', () => {
+  describe('hidden scenes', () => {
     const tap = (x: number, y: number) => page.onCanvasTap({ clientX: x, clientY: y } as PointerEvent);
 
-    it('hides Rails until unlocked, also in Auto', () => {
+    it('hides Rails and Synth until unlocked, also in Auto', () => {
       expect(page.modes().map(m => m.value)).not.toContain('rails');
+      expect(page.modes().map(m => m.value)).not.toContain('synth');
       page.setMode('auto');
       const seen = new Set<string>();
       for (let i = 0; i < 8; i++) {
@@ -112,6 +121,7 @@ describe('VisualizerPage', () => {
         seen.add(page.scene());
       }
       expect(seen.has('rails')).toBeFalse();
+      expect(seen.has('synth')).toBeFalse();
     });
 
     it('accepts "train" / "trains" only', () => {
@@ -122,21 +132,50 @@ describe('VisualizerPage', () => {
       expect(isTrainAnswer(undefined)).toBeFalse();
     });
 
-    it('asks the riddle on a double tap on a mustard wave in the Waves scene', () => {
+    it('accepts "CamillaDSP" however it is written', () => {
+      expect(isCamillaAnswer('CamillaDSP')).toBeTrue();
+      expect(isCamillaAnswer(' camilla dsp ')).toBeTrue();
+      expect(isCamillaAnswer('Camilla-DSP')).toBeTrue();
+      expect(isCamillaAnswer('camila dsp')).toBeTrue();
+      expect(isCamillaAnswer('camilla')).toBeFalse();
+      expect(isCamillaAnswer('snapcast')).toBeFalse();
+      expect(isCamillaAnswer(undefined)).toBeFalse();
+    });
+
+    it('asks the Rails riddle on a double tap on a mustard wave in the Waves scene', async () => {
       page.setMode('waves');
       const rect = page.canvasRef.nativeElement.getBoundingClientRect();
       spyOn(page.engine!, 'waveColorAt').and.returnValue(MUSTARD);
-      (page.fullscreen as { available: boolean }).available = false; // like the native app
 
       tap(rect.left + 10, rect.top + 10);
       expect(alertController.create).not.toHaveBeenCalled(); // a single tap does nothing
       tap(rect.left + 12, rect.top + 11);
       expect(alertController.create).toHaveBeenCalledTimes(1);
+      expect(alertController.create.calls.mostRecent().args[0]!.message).toContain('brushed drum');
     });
 
-    it('ignores double taps on other colours or other scenes', () => {
-      (page.fullscreen as { available: boolean }).available = false; // like the native app
-      const colour = spyOn(page.engine!, 'waveColorAt').and.returnValue('#2f7f78');
+    it('asks the Synth riddle on a double tap on the blue wave', () => {
+      page.setMode('waves');
+      spyOn(page.engine!, 'waveColorAt').and.returnValue(TEAL);
+
+      tap(10, 10);
+      tap(10, 10);
+      expect(alertController.create).toHaveBeenCalledTimes(1);
+      expect(alertController.create.calls.mostRecent().args[0]!.message).toContain('how loud');
+    });
+
+    it('works outside fullscreen too (mobile browsers)', () => {
+      (page.fullscreen as { available: boolean }).available = true;
+      spyOn(page.fullscreen, 'active').and.returnValue(false);
+      page.setMode('waves');
+      spyOn(page.engine!, 'waveColorAt').and.returnValue(TEAL);
+      tap(10, 10);
+      tap(10, 10);
+      expect(alertController.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores double taps on other colours, other scenes, or scenes already unlocked', () => {
+      const colour = spyOn(page.engine!, 'waveColorAt').and.returnValue('#7a8a3c');
       page.setMode('waves');
       tap(10, 10);
       tap(10, 10);
@@ -144,18 +183,33 @@ describe('VisualizerPage', () => {
       page.setMode('lava');
       tap(10, 10);
       tap(10, 10);
+      page.answerRiddle('synth', 'camilladsp');
+      page.setMode('waves');
+      colour.and.returnValue(TEAL);
+      tap(10, 10);
+      tap(10, 10);
       expect(alertController.create).not.toHaveBeenCalled();
     });
 
     it('unlocks Rails with the right answer and remembers it', async () => {
-      expect(page.answerRiddle('swish')).toBeFalse();
-      expect(page.trainEgg()).toBeFalse();
+      expect(page.answerRiddle('rails', 'swish')).toBeFalse();
+      expect(page.unlocked().has('rails')).toBeFalse();
 
-      expect(page.answerRiddle('train')).toBeTrue();
+      expect(page.answerRiddle('rails', 'train')).toBeTrue();
       expect(page.modes().map(m => m.value)).toContain('rails');
+      expect(page.modes().map(m => m.value)).not.toContain('synth');
       expect(page.scene()).toBe('rails');
       await new Promise(resolve => setTimeout(resolve));
-      expect((await Preferences.get({ key: UserPreference.TRAIN_EGG })).value).toBe('true');
+      expect((await Preferences.get({ key: UserPreference.RAILS_UNLOCKED })).value).toBe('true');
+    });
+
+    it('unlocks Synth with "CamillaDSP" and remembers it', async () => {
+      expect(page.answerRiddle('synth', 'train')).toBeFalse();
+      expect(page.answerRiddle('synth', 'CamillaDSP')).toBeTrue();
+      expect(page.modes().map(m => m.value)).toContain('synth');
+      expect(page.scene()).toBe('synth');
+      await new Promise(resolve => setTimeout(resolve));
+      expect((await Preferences.get({ key: UserPreference.SYNTH_UNLOCKED })).value).toBe('true');
     });
   });
 });

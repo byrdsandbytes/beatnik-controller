@@ -1,6 +1,16 @@
 <ion-content [fullscreen]="true" [scrollY]="false" class="visualizer" [class.hide-cursor]="!controlsVisible()">
   <canvas #canvas class="canvas" role="img" (pointerup)="onCanvasTap($event)" [attr.aria-label]="'Music visualizer, ' + scene() + ' scene'"></canvas>
 
+  @if (meters().length) {
+    <!-- Always there, faded in / out with the VU scene (no pop while the canvas crossfades) -->
+    <div class="vu-console" [class.visible]="scene() === 'vu'" [class.many]="meters().length > 2" [style.--meters]="meters().length"
+      [attr.aria-hidden]="scene() !== 'vu'">
+      @for (meter of meters(); track $index) {
+        <app-vu-meter [label]="meter.label" [rms]="meter.rms" [peak]="meter.peak"></app-vu-meter>
+      }
+    </div>
+  }
+
   @if (connection() !== 'Connected') {
     <p class="hint" aria-live="polite">
       {{ connection() === 'Connecting' ? 'Connecting to CamillaDSP…' : 'Waiting for CamillaDSP…' }}

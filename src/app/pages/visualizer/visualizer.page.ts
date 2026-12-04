@@ -10,18 +10,30 @@ import { FullscreenService } from 'src/app/services/fullscreen.service';
 import { KioskService } from 'src/app/services/kiosk.service';
 import { SnapcastService } from 'src/app/services/snapcast.service';
 import { SynthTrack } from './synth-scene';
-import { levelsToSample, MUSTARD, VISUALIZER_SCENES, VisualizerEngine, VisualizerScene } from './visualizer-engine';
+import { SignalLevels } from 'src/app/model/camilla-dsp.model';
+import { levelsToSample, MUSTARD, TEAL, VISUALIZER_SCENES, VisualizerEngine, VisualizerScene } from './visualizer-engine';
 
 export type VisualizerMode = VisualizerScene | 'auto';
 
 export const VISUALIZER_MODES: { value: VisualizerMode; label: string }[] = [
+  { value: 'vu', label: 'VU' },
   { value: 'lava', label: 'Lava' },
-  { value: 'lamp', label: 'Lamp' },
   { value: 'waves', label: 'Waves' },
   { value: 'synth', label: 'Synth' },
   { value: 'rails', label: 'Rails' },
   { value: 'auto', label: 'Auto' },
 ];
+
+/** Left / Right for stereo, otherwise numbered (CamillaDSP doesn't send channel names with the levels). */
+export function channelName(index: number, count: number): string {
+  if (count === 1) {
+    return 'Mono';
+  }
+  if (count === 2) {
+    return index ? 'Right' : 'Left';
+  }
+  return `Ch ${index + 1}`;
+}
 
 /** How long a scene stays in "Auto" mode. */
 export const AUTO_SCENE_MS = 60_000;
@@ -32,19 +44,39 @@ const CONTROLS_TIMEOUT_MS = 3500;
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_PX = 40;
 
-/** Easter egg answer to "What does a brushed drum sound like?" */
+/** Riddle answer to "What does a brushed drum sound like?" */
 export function isTrainAnswer(answer: unknown): boolean {
   return typeof answer === 'string' && /^trains?$/i.test(answer.trim());
 }
 
+/** Riddle answer to "Who tells these waves how loud the music is?" ("CamillaDSP", spaces / hyphen / case don't matter). */
+export function isCamillaAnswer(answer: unknown): boolean {
+  return typeof answer === 'string' && /^camill?a[\s-]*dsp$/i.test(answer.trim());
+}
+
+/** A hidden scene: double tap a wave of its colour in the Waves scene and answer the riddle to unlock it. */
+export interface SecretScene {
+  scene: VisualizerScene;
+  wave: string;
+  question: string;
+  isAnswer: (answer: unknown) => boolean;
+  preference: UserPreference;
+}
+
+export const SECRET_SCENES: SecretScene[] = [
+  { scene: 'rails', wave: MUSTARD, question: 'What does a brushed drum sound like?', isAnswer: isTrainAnswer, preference: UserPreference.RAILS_UNLOCKED },
+  { scene: 'synth', wave: TEAL, question: 'Who tells these waves how loud the music is?', isAnswer: isCamillaAnswer, preference: UserPreference.SYNTH_UNLOCKED },
+];
+const HIDDEN_SCENES = SECRET_SCENES.map(secret => secret.scene);
+
 /**
  * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234&group=<id>`.
  * With a Snapcast group the song playing in that room is shown too: as a caption, and poster style on Synth.
- * Scenes: Lava, Lamp (a lava lamp), Waves, Synth (80s synthwave), Rails (a train ride: drum hits become passing telegraph poles),
+ * Scenes: VU (the default: the app's VU meters, one per playback channel), Lava, Waves, Synth (80s synthwave), Rails (a train ride: drum hits become passing telegraph poles),
  * or Auto (slow crossfading cycle). The choice is saved in the user preferences.
  *
- * Easter egg: Rails is hidden until unlocked. In fullscreen on the Waves scene, double tap a mustard wave
- * and answer the riddle ("train"); the unlock is saved as `trainEgg`.
+ * Hidden scenes: Rails and Synth stay hidden until unlocked. On the Waves scene, double tap a mustard wave
+ * (Rails, answer "train") or the blue one (Synth, answer "CamillaDSP"); unlocks are saved as `railsUnlocked` / `synthUnlocked`.
  */
 @Component({
   selector: 'app-visualizer',
@@ -58,12 +90,22 @@ export class VisualizerPage implements OnDestroy {
   readonly url = this.route.snapshot.queryParamMap.get('url') || 'ws://beatnik-server.local:1234';
   /** The room (Snapcast group) whose song is shown, if any. */
   readonly groupId = this.route.snapshot.queryParamMap.get('group');
-  readonly trainEgg = signal(false);
-  readonly modes = computed(() => VISUALIZER_MODES.filter(m => m.value !== 'rails' || this.trainEgg()));
-  readonly mode = signal<VisualizerMode>('auto');
-  readonly scene = signal<VisualizerScene>('lava');
+  /** Hidden scenes the user has unlocked (see SECRET_SCENES). */
+  readonly unlocked = signal<ReadonlySet<VisualizerScene>>(new Set());
+  readonly modes = computed(() => VISUALIZER_MODES.filter(m => this.isAvailable(m.value)));
+  readonly mode = signal<VisualizerMode>('vu');
+  readonly scene = signal<VisualizerScene>('vu');
   readonly connection = signal<ConnectionStatus>('Disconnected');
   readonly controlsVisible = signal(true);
+  /** Latest CamillaDSP levels, for the VU scene (the app's VU meters, one per playback channel). */
+  private readonly levels = signal<SignalLevels | null>(null);
+  readonly meters = computed(() => {
+    const levels = this.levels();
+    // Until the first levels arrive: two silent meters (Left / Right)
+    const rms = levels?.playback_rms?.length ? levels.playback_rms : [-Infinity, -Infinity];
+    const peak = levels?.playback_peak ?? [];
+    return rms.map((value, i) => ({ label: channelName(i, rms.length), rms: value, peak: peak[i] ?? value }));
+  });
 
   engine?: VisualizerEngine;
   private running = false;
@@ -122,6 +164,9 @@ export class VisualizerPage implements OnDestroy {
     }));
     this.subscriptions.add(this.camilla.signalLevels$.subscribe(levels => {
       this.engine?.setLevels(levelsToSample(levels));
+      if (this.scene() === 'vu') {
+        this.levels.set(levels);
+      }
     }));
   }
 
@@ -180,14 +225,16 @@ export class VisualizerPage implements OnDestroy {
 
   private async loadMode(): Promise<void> {
     try {
-      this.trainEgg.set((await Preferences.get({ key: UserPreference.TRAIN_EGG })).value === 'true');
+      const unlocked = await Promise.all(SECRET_SCENES.map(async secret =>
+        (await Preferences.get({ key: secret.preference })).value === 'true' ? [secret.scene] : []));
+      this.unlocked.set(new Set(unlocked.flat()));
       const { value } = await Preferences.get({ key: UserPreference.VISUALIZER_MODE });
       if (this.modes().some(m => m.value === value)) {
         this.mode.set(value as VisualizerMode);
         this.applyScene();
       }
     } catch {
-      /* default: auto, no egg */
+      /* default: VU, nothing unlocked */
     }
   }
 
@@ -203,9 +250,13 @@ export class VisualizerPage implements OnDestroy {
   }
 
   nextScene(): void {
-    const scenes = VISUALIZER_SCENES.filter(scene => scene !== 'rails' || this.trainEgg());
+    const scenes = VISUALIZER_SCENES.filter(scene => this.isAvailable(scene));
     const index = scenes.indexOf(this.scene());
     this.setScene(scenes[(index + 1) % scenes.length]);
+  }
+
+  private isAvailable(mode: VisualizerMode): boolean {
+    return !HIDDEN_SCENES.includes(mode as VisualizerScene) || this.unlocked().has(mode as VisualizerScene);
   }
 
   private setScene(scene: VisualizerScene): void {
@@ -215,9 +266,9 @@ export class VisualizerPage implements OnDestroy {
     }
   }
 
-  // --- easter egg ---
+  // --- hidden scenes ---
 
-  /** Double tap on a mustard wave (Waves scene, fullscreen) asks the riddle that unlocks Rails. */
+  /** Double tap on a wave (Waves scene) asks the riddle of the hidden scene with that colour, if still locked. */
   onCanvasTap(event: PointerEvent): void {
     const now = performance.now();
     const tap = { at: now, x: event.clientX, y: event.clientY };
@@ -225,44 +276,43 @@ export class VisualizerPage implements OnDestroy {
     this.lastTap = tap;
     const isDoubleTap = !!last && now - last.at < DOUBLE_TAP_MS
       && Math.hypot(tap.x - last.x, tap.y - last.y) < DOUBLE_TAP_PX;
-    if (!isDoubleTap || this.trainEgg() || this.riddleOpen || this.scene() !== 'waves') {
+    if (!isDoubleTap || this.riddleOpen || this.scene() !== 'waves') {
       return;
     }
     this.lastTap = undefined;
-    // In the browser only in fullscreen; the native app has no Fullscreen API and is always fullscreen
-    if (this.fullscreen.available && !this.fullscreen.active()) {
-      return;
-    }
     const rect = this.canvasRef.nativeElement.getBoundingClientRect();
-    if (this.engine?.waveColorAt(tap.x - rect.left, tap.y - rect.top) === MUSTARD) {
-      this.askRiddle();
+    const colour = this.engine?.waveColorAt(tap.x - rect.left, tap.y - rect.top);
+    const secret = SECRET_SCENES.find(s => s.wave === colour && !this.unlocked().has(s.scene));
+    if (secret) {
+      this.askRiddle(secret);
     }
   }
 
-  private async askRiddle(): Promise<void> {
+  private async askRiddle(secret: SecretScene): Promise<void> {
     this.riddleOpen = true;
     const alert = await this.alertController.create({
       header: 'A riddle',
-      message: 'What does a brushed drum sound like?',
+      message: secret.question,
       inputs: [{ name: 'answer', type: 'text', placeholder: 'Your answer', attributes: { autocapitalize: 'off', autocorrect: 'off' } }],
       buttons: [
         { text: 'Cancel', role: 'cancel' },
-        { text: 'Answer', handler: (data: { answer?: string }) => { this.answerRiddle(data?.answer); } },
+        { text: 'Answer', handler: (data: { answer?: string }) => { this.answerRiddle(secret.scene, data?.answer); } },
       ],
     });
     alert.onDidDismiss().then(() => (this.riddleOpen = false));
     await alert.present();
   }
 
-  /** Right answer: Rails appears (and starts), and stays unlocked. */
-  answerRiddle(answer: unknown): boolean {
-    if (!isTrainAnswer(answer)) {
+  /** Right answer: the hidden scene appears (and starts), and stays unlocked. */
+  answerRiddle(scene: VisualizerScene, answer: unknown): boolean {
+    const secret = SECRET_SCENES.find(s => s.scene === scene);
+    if (!secret?.isAnswer(answer)) {
       return false;
     }
-    this.trainEgg.set(true);
-    Preferences.set({ key: UserPreference.TRAIN_EGG, value: 'true' })
-      .catch(err => console.warn('VisualizerPage: could not save the easter egg', err));
-    this.setMode('rails');
+    this.unlocked.set(new Set([...this.unlocked(), scene]));
+    Preferences.set({ key: secret.preference, value: 'true' })
+      .catch(err => console.warn('VisualizerPage: could not save the unlocked scene', err));
+    this.setMode(scene);
     return true;
   }
 

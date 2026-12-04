@@ -1,5 +1,5 @@
 import {
-  AdaptiveLevel, BEATNIK_PALETTE, dbToUnit, levelsToSample, LevelSample, MIN_RIPPLE_INTERVAL_MS, MUSTARD, SCENE_FADE_MS,
+  AdaptiveLevel, BEATNIK_PALETTE, dbToUnit, levelsToSample, LevelSample, MIN_RIPPLE_INTERVAL_MS, MUSTARD, SCENE_FADE_MS, VU_FADE_MS,
   VisualizerEngine,
 } from './visualizer-engine';
 
@@ -20,10 +20,10 @@ describe('visualizer engine', () => {
 
   it('takes playback levels in dB, falling back to capture levels', () => {
     expect(levelsToSample({ playback_rms: [-27.7, -27.4], playback_peak: [-17.3, -17.5], capture_rms: [], capture_peak: [] }))
-      .toEqual({ leftDb: -27.7, rightDb: -27.4, peakDb: -17.3 });
+      .toEqual(jasmine.objectContaining({ leftDb: -27.7, rightDb: -27.4, peakDb: -17.3 }));
     expect(levelsToSample({ playback_rms: [], playback_peak: [], capture_rms: [-30], capture_peak: [-21] }))
-      .toEqual({ leftDb: -30, rightDb: -30, peakDb: -21 });
-    expect(levelsToSample(null)).toEqual({ leftDb: null, rightDb: null, peakDb: null });
+      .toEqual(jasmine.objectContaining({ leftDb: -30, rightDb: -30, peakDb: -21 }));
+    expect(levelsToSample(null)).toEqual(jasmine.objectContaining({ leftDb: null, rightDb: null, peakDb: null }));
   });
 
   it('uses the Beatnik poster palette (cream included)', () => {
@@ -113,7 +113,7 @@ describe('visualizer engine', () => {
       expect(engine.activeRipples).toBe(0);
     });
 
-    it('knows which wave is under a point (for the easter egg)', () => {
+    it('knows which wave is under a point (for the hidden scenes)', () => {
       engine.scene = 'waves';
       engine.frame(16);
       expect(engine.waveColorAt(160, 236)).toBe(MUSTARD); // the last (bottom) band is mustard
@@ -124,11 +124,21 @@ describe('visualizer engine', () => {
 
     it('renders every scene, also mid-crossfade, without errors', () => {
       let now = 16;
-      for (const scene of ['lava', 'lamp', 'waves', 'synth', 'rails'] as const) {
+      for (const scene of ['vu', 'lava', 'waves', 'synth', 'rails'] as const) {
         engine.scene = scene;
         engine.setLevels(realisticSample(now / 1000), now);
         expect(() => { engine.frame(now); engine.frame(now + SCENE_FADE_MS / 2); engine.frame(now + SCENE_FADE_MS); }).not.toThrow();
         now += SCENE_FADE_MS + 16;
+      }
+    });
+
+    it('switches to and from VU faster than between the other scenes (in step with the meters)', () => {
+      expect(VU_FADE_MS).toBeLessThan(SCENE_FADE_MS);
+      let now = 16;
+      for (const scene of ['lava', 'vu', 'waves'] as const) {
+        engine.scene = scene;
+        expect(() => { engine.frame(now); engine.frame(now + VU_FADE_MS / 2); engine.frame(now + VU_FADE_MS); }).not.toThrow();
+        now += VU_FADE_MS + 16;
       }
     });
   });

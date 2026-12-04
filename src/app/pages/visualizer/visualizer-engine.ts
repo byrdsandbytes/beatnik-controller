@@ -16,37 +16,27 @@ import { SynthScene, SynthTrack } from './synth-scene';
  * so quiet music stays calmer than loud music and silence stays still).
  */
 
-export type VisualizerScene = 'lava' | 'lamp' | 'waves' | 'synth' | 'rails';
-export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'lamp', 'waves', 'synth', 'rails'];
-/** Scenes that paint the whole screen themselves (no motion-blur trail, no beat ripples). */
+export type VisualizerScene = 'vu' | 'lava' | 'waves' | 'synth' | 'rails';
+/** VU first: the default scene. */
+export const VISUALIZER_SCENES: VisualizerScene[] = ['vu', 'lava', 'waves', 'synth', 'rails'];
+/** Scenes that paint the whole screen themselves (no motion-blur trail). */
 const FULL_FRAME_SCENES: VisualizerScene[] = ['synth', 'rails'];
+/** Scenes without the cream beat ripples (they show beats their own way). */
+const NO_RIPPLE_SCENES: VisualizerScene[] = ['vu', 'synth', 'rails'];
+/** Scenes that set the song in their own type (no caption). */
+const OWN_TYPE_SCENES: VisualizerScene[] = ['synth'];
 
 /** Beatnik / hippie poster palette (on charcoal). Same colours as the theme: --ion-color-mustard, -orange, -rust, -olive, -teal, -light. */
 export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
 const BACKGROUND = '#1d1d1e';
-/** The mustard yellow of the palette (the waves you can tap for the train easter egg). */
+/** The mustard yellow of the palette (the waves you can tap to unlock Rails). */
 export const MUSTARD = BEATNIK_PALETTE[0];
+/** The teal ("blue") of the palette (the wave you can tap to unlock Synth). */
+export const TEAL = BEATNIK_PALETTE[4];
 const WAVE_BANDS = 7;
 const CREAM = '245, 243, 232';
 /** The app's font, for the song caption. */
 const CAPTION_FONT = '"IBM Plex Mono", monospace';
-
-/**
- * Wax blobs of the lava lamp. Each one rises and sinks on its own slow cycle (`speed`, `phase`),
- * at a horizontal offset (`x`, share of half the screen width) and with a size (`r`, share of the
- * shorter screen side). Even blobs follow the left channel, odd ones the right.
- */
-const LAMP_BLOBS = [
-  { speed: 0.9, phase: 0.0, x: -0.6, r: 0.105 },
-  { speed: 0.7, phase: 2.1, x: 0.55, r: 0.09 },
-  { speed: 1.15, phase: 4.0, x: 0.05, r: 0.07 },
-  { speed: 0.55, phase: 1.2, x: -0.2, r: 0.115 },
-  { speed: 1.3, phase: 5.2, x: 0.3, r: 0.065 },
-  { speed: 0.8, phase: 3.3, x: -0.75, r: 0.07 },
-  { speed: 0.6, phase: 0.7, x: 0.8, r: 0.085 },
-];
-/** The wax field has one column per this many CSS pixels (low resolution, drawn scaled up and smooth). */
-const LAMP_FIELD_CELL = 6;
 
 /** One level update in dBFS (as CamillaDSP reports it). */
 export interface LevelSample {
@@ -125,6 +115,8 @@ const DRUM_THRESHOLD = 0.66;
 
 /** Crossfade between scenes. */
 export const SCENE_FADE_MS = 2500;
+/** To and from VU the crossfade is short, in step with the meters fading in / out (0.8 s in the page's CSS). */
+export const VU_FADE_MS = 800;
 const RIPPLE_LIFETIME_MS = 3200;
 
 interface Ripple {
@@ -139,8 +131,8 @@ export class VisualizerEngine {
   /** Smoothed loudness per channel, 0…1. */
   readonly energy = { left: 0, right: 0 };
 
-  private currentScene: VisualizerScene = 'lava';
-  private previousScene: VisualizerScene = 'lava';
+  private currentScene: VisualizerScene = 'vu';
+  private previousScene: VisualizerScene = 'vu';
   private sceneChangedAt = -Infinity;
   private readonly ctx: CanvasRenderingContext2D;
   private grain: CanvasPattern | null = null;
@@ -158,6 +150,7 @@ export class VisualizerEngine {
   readonly rails = new RailsScene();
   /** The 80s synthwave scene (grid floor, neon horizon). */
   readonly synth = new SynthScene();
+
   /** The song playing in the room (null: none). Synth shows it poster style, the other scenes as a caption. */
   private track: SynthTrack | null = null;
   /** The caption, rendered once per song and size. */
@@ -169,8 +162,6 @@ export class VisualizerEngine {
   private width = 0;
   private height = 0;
   private pixelRatio = 1;
-  /** Lava lamp wax: a small offscreen canvas holding the metaball field, reused every frame. */
-  private wax: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; image: ImageData } | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -243,25 +234,32 @@ export class VisualizerEngine {
       return;
     }
     const { ctx } = this;
-    const fadeIn = Math.min(1, (now - this.sceneChangedAt) / SCENE_FADE_MS);
+    const vuChange = this.currentScene === 'vu' || this.previousScene === 'vu';
+    const fadeIn = Math.min(1, (now - this.sceneChangedAt) / (vuChange ? VU_FADE_MS : SCENE_FADE_MS));
 
     ctx.save();
     ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
 
     // Background: soft motion blur; during a scene change the old picture fades out slowly.
     // (Rails paints the whole screen itself, so it only needs this while crossfading.)
-    const trail = { lava: 0.22, lamp: 0.3, waves: 0.35, synth: 1, rails: 1 }[this.currentScene];
+    const trail = { vu: 1, lava: 0.22, waves: 0.35, synth: 1, rails: 1 }[this.currentScene];
     ctx.globalCompositeOperation = 'source-over';
+    // How much of the previous frame is cleared this frame (1 for scenes that paint everything themselves)
+    let cleared = 1;
     if (fadeIn < 1 || !FULL_FRAME_SCENES.includes(this.currentScene)) {
-      ctx.globalAlpha = fadeIn < 1 ? Math.min(trail, 0.05) : trail;
+      // During a crossfade only a little is cleared per frame, so the old picture fades out; the short VU fade
+      // clears faster, so the old picture is gone by its end (no jump when the fade finishes)
+      cleared = fadeIn < 1 ? Math.min(trail, vuChange ? 0.12 : 0.05) : trail;
+      ctx.globalAlpha = cleared;
       ctx.fillStyle = BACKGROUND;
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
     ctx.globalAlpha = fadeIn;
     switch (this.currentScene) {
-      case 'lamp': this.drawLamp(); break;
       case 'waves': this.drawWaves(); break;
+      case 'vu':
+        break; // the meters are the app's VU meter components, laid over the canvas by the page
       case 'synth': {
         const input = { level: this.level, left: this.energy.left, right: this.energy.right, time: this.time, calm: this.calm };
         this.synth.update(dt, input);
@@ -277,12 +275,15 @@ export class VisualizerEngine {
       default: this.drawLava();
     }
     ctx.globalAlpha = 1;
-    if (!FULL_FRAME_SCENES.includes(this.currentScene) && this.currentScene !== 'lamp') {
-      this.drawRipples(now); // Rails shows beats as passing poles, Synth as a horizon flash, the lamp as swelling wax
+    if (!NO_RIPPLE_SCENES.includes(this.currentScene)) {
+      this.drawRipples(now); // e.g. Rails shows beats as passing poles, Synth as a horizon flash
     }
-    this.drawFinish();
-    // The song caption on every scene but Synth (which shows it big); fades along with a change to / from Synth
-    const captionAlpha = this.currentScene === 'synth' ? 1 - fadeIn : this.previousScene === 'synth' ? fadeIn : 1;
+    // Grain and vignette pile up on frames that are only partly cleared; while crossfading (much less is
+    // cleared per frame) draw them weaker, so they keep the scene's usual strength instead of turning to static
+    this.drawFinish(Math.min(1, cleared / trail));
+    // The song caption on every scene that doesn't set it in its own type; fades along with a change to / from those
+    const ownType = (scene: VisualizerScene) => OWN_TYPE_SCENES.includes(scene);
+    const captionAlpha = ownType(this.currentScene) ? (ownType(this.previousScene) ? 0 : 1 - fadeIn) : ownType(this.previousScene) ? fadeIn : 1;
     if (captionAlpha > 0) {
       this.drawCaption(captionAlpha);
     }
@@ -332,7 +333,7 @@ export class VisualizerEngine {
     return BEATNIK_PALETTE[((index % BEATNIK_PALETTE.length) + BEATNIK_PALETTE.length) % BEATNIK_PALETTE.length];
   }
 
-  /** Lava lamp: soft blobs drifting on slow Lissajous paths, merging, swelling with the music. */
+  /** Lava: soft blobs drifting on slow Lissajous paths, merging, swelling with the music. */
   private drawLava(): void {
     const { ctx } = this;
     const R = this.radius;
@@ -358,96 +359,6 @@ export class VisualizerEngine {
       ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
-  }
-
-  /**
-   * Lava lamp, seen from inside: just the wax on the charcoal, rising, sinking, stretching and merging,
-   * with a pool on the bottom. The music heats it: the wax moves faster and swells a little.
-   */
-  private drawLamp(): void {
-    const field = this.renderWax(this.width, this.height);
-    if (field) {
-      this.ctx.imageSmoothingEnabled = true;
-      this.ctx.drawImage(field, 0, 0, this.width, this.height);
-    }
-  }
-
-  /**
-   * The wax as a metaball field on a small offscreen canvas (scaled up to the screen):
-   * blobs plus a pool on the bottom; where the field passes the threshold there is wax, hotter towards the middle.
-   */
-  private renderWax(width: number, height: number): HTMLCanvasElement | null {
-    const columns = Math.min(220, Math.max(64, Math.round(width / LAMP_FIELD_CELL)));
-    const rows = Math.max(8, Math.round(columns * height / width));
-    if (!this.wax || this.wax.canvas.width !== columns || this.wax.canvas.height !== rows) {
-      const canvas = document.createElement('canvas');
-      canvas.width = columns;
-      canvas.height = rows;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        return null;
-      }
-      this.wax = { canvas, ctx, image: ctx.createImageData(columns, rows) };
-    }
-    const scale = columns / width; // CSS px → field px
-    const unit = Math.min(width, height); // blob sizes follow the shorter side (portrait and landscape alike)
-    const t = this.time;
-    const blobs = LAMP_BLOBS.map((blob, i) => {
-      const energy = i % 2 ? this.energy.right : this.energy.left;
-      // Rise and sink: s goes 0.08 (top) … 0.92 (bottom); stretched while moving fast
-      const s = 0.5 + 0.42 * Math.cos(t * blob.speed + blob.phase);
-      const speed = Math.abs(Math.sin(t * blob.speed + blob.phase));
-      // Influence radius: twice the blob's own radius (the wax surface sits about halfway)
-      const reach = 2 * unit * blob.r * (0.9 + energy * 0.25) * scale;
-      return {
-        x: width * (0.5 + blob.x * 0.45) * scale,
-        y: s * height * scale,
-        reach2: reach * reach,
-        stretch: 1 + speed * 0.6,
-      };
-    });
-    // The pool of wax lying on the bottom (where sinking blobs melt in)
-    const pool = { y: rows * 1.02, reachX: columns * 0.7, reachY: unit * 0.1 * scale };
-
-    const { image } = this.wax;
-    const data = image.data;
-    const [br, bg, bb] = hexRgb(BACKGROUND);
-    const [wr, wg, wb] = hexRgb(this.color(1)); // orange wax
-    const [hr, hg, hb] = hexRgb(MUSTARD); // hot middle
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < columns; x++) {
-        // Compact metaballs: each blob adds (1 - d²/reach²)², zero beyond its reach, so separate blobs stay
-        // separate and only merge when they come close
-        let f = 0;
-        for (const b of blobs) {
-          const dx = x - b.x;
-          const dy = (y - b.y) / b.stretch;
-          const q = 1 - (dx * dx + dy * dy) / b.reach2;
-          if (q > 0) {
-            f += q * q;
-          }
-        }
-        const px = (x - columns / 2) / pool.reachX;
-        const py = (y - pool.y) / pool.reachY;
-        const q = 1 - (px * px + py * py);
-        if (q > 0) {
-          f += q * q;
-        }
-        const i = (y * columns + x) * 4;
-        const wax = Math.min(1, Math.max(0, (f - 0.17) / 0.12)); // the wax surface: a clean, slightly soft edge
-        const heat = Math.min(1, Math.max(0, (f - 0.35) / 0.6)); // brighter (hotter) towards the middle
-        const r = wr + (hr - wr) * heat;
-        const g = wg + (hg - wg) * heat;
-        const bl = wb + (hb - wb) * heat;
-        // Opaque: wax over the charcoal (the trail of the frame below stays as soft motion blur)
-        data[i] = br + (r - br) * wax;
-        data[i + 1] = bg + (g - bg) * wax;
-        data[i + 2] = bb + (bl - bb) * wax;
-        data[i + 3] = 255;
-      }
-    }
-    this.wax.ctx.putImageData(image, 0, 0);
-    return this.wax.canvas;
   }
 
   /** Groovy 70s stripes: layered waves flowing across, their swing following the music. */
@@ -582,9 +493,11 @@ export class VisualizerEngine {
   }
 
   /** Vignette and film grain for a printed-poster feel (cached overlay). */
-  private drawFinish(): void {
+  private drawFinish(alpha = 1): void {
     if (this.overlay) {
+      this.ctx.globalAlpha = alpha;
       this.ctx.drawImage(this.overlay, 0, 0, this.width, this.height);
+      this.ctx.globalAlpha = 1;
     }
   }
 
@@ -632,12 +545,6 @@ export class VisualizerEngine {
     tileCtx.putImageData(image, 0, 0);
     return this.ctx.createPattern(tile, 'repeat');
   }
-}
-
-/** '#rrggbb' → [r, g, b]. */
-function hexRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 /** '#rrggbb' + alpha → rgba(). */

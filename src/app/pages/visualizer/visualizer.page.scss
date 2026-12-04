@@ -13,7 +13,7 @@
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: manipulation; // no double-tap zoom (double tap is the easter egg)
+  touch-action: manipulation; // no double-tap zoom (double tap unlocks hidden scenes)
 }
 
 .hint {
@@ -119,5 +119,50 @@
   &:focus-visible {
     outline: 2px solid var(--beatnik-cream);
     outline-offset: 2px;
+  }
+}
+
+// VU scene: the app's VU meters (one per playback channel) over the canvas, as large as fits.
+.vu-console {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 4vmin;
+  padding: 10vmin 6vmin calc(6vmin + 96px); // room for the controls and the song caption
+  pointer-events: none; // taps still reach the canvas (controls, hidden scenes)
+  color: var(--beatnik-cream);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+
+  &.visible {
+    opacity: 1;
+  }
+
+  app-vu-meter {
+    flex: 1 1 320px;
+    max-width: min(520px, 90vw);
+  }
+
+  &.many app-vu-meter {
+    flex-basis: 240px;
+    max-width: 360px;
+  }
+
+  app-vu-meter ::ng-deep .vu-face {
+    max-width: none;
+  }
+
+  // Portrait: the meters stack, so the height decides how wide each may be (a meter is ~0.8 × its width tall)
+  @media (orientation: portrait) {
+    app-vu-meter,
+    &.many app-vu-meter {
+      flex-basis: 100%;
+      max-width: min(520px, calc((100dvh - 16vmin - 96px) / var(--meters, 2) / 0.82 - 4vmin));
+    }
   }
 }
