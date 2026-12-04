@@ -221,13 +221,9 @@
   }
 }
 
-// A page listing cards in sections ("ONLINE 5", "PLAYING 2"). $grid: the class of the card grid.
-@mixin card-list-page($grid) {
-  #{$grid} {
-    padding: 0 16px;
-  }
-
-  // Section headers as small labels, like the cards' status line: the card titles stay the headline.
+// Section headers as small labels ("ONLINE 5"), like the status line on the cards:
+// <ion-list-header class="section-header"><ion-label>…</ion-label></ion-list-header>
+@mixin section-header {
   .section-header {
     min-height: 0;
     padding-top: 20px;
@@ -242,6 +238,15 @@
       color: var(--ion-color-medium); // on the page, not on a card
     }
   }
+}
+
+// A page listing cards in sections ("ONLINE 5", "PLAYING 2"). $grid: the class of the card grid.
+@mixin card-list-page($grid) {
+  #{$grid} {
+    padding: 0 16px;
+  }
+
+  @include section-header;
 
   .count {
     margin-left: 6px;

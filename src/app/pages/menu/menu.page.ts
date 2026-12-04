@@ -29,12 +29,7 @@ export class MenuPage implements OnInit {
 
   ngOnInit() {
     this.householdService.ensureLoaded();
-       this.version = packageJson.version;
-
-  }
-
-  async getVersion() {
-    // get version from package.json
+    this.version = packageJson.version;
   }
 
   enableDemoMode() {

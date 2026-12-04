@@ -14,63 +14,46 @@
         <ion-title size="large">Menu</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-list>
-      <ion-item button routerLink="/settings">
-        <ion-icon slot="start" name="settings"></ion-icon>
-        <ion-label>Settings</ion-label>
-      </ion-item>
-      <ion-item button routerLink="/households" *ngIf="activeHousehold$ | async as household">
-        <ion-icon slot="start" name="home"></ion-icon>
-        <ion-label>Households</ion-label>
-        <ion-note slot="end">{{ household.name }}</ion-note>
-      </ion-item>
-      <ion-item button routerLink="/server-status">
-        <ion-icon slot="start" name="wifi"></ion-icon>
-        <ion-label>Server Status</ion-label>
-      </ion-item>
-      <ion-item button routerLink="/about">
-        <ion-icon slot="start" name="information-circle"></ion-icon>
-        <ion-label>About</ion-label>
-      </ion-item>
+    <!-- Your household and its devices first, then the app itself. -->
+    <section>
+      <ion-list-header class="section-header">
+        <ion-label>Household</ion-label>
+      </ion-list-header>
+      <ion-list>
+        <ion-item button routerLink="/households" *ngIf="activeHousehold$ | async as household">
+          <ion-icon slot="start" name="home"></ion-icon>
+          <ion-label>Households</ion-label>
+          <ion-note slot="end">{{ household.name }}</ion-note>
+        </ion-item>
+        <ion-item button routerLink="/zeroconf">
+          <ion-icon slot="start" name="search"></ion-icon>
+          <ion-label>Search Devices</ion-label>
+        </ion-item>
+        <ion-item button routerLink="/beatnik-update">
+          <ion-icon slot="start" name="cloud-download"></ion-icon>
+          <ion-label>Beatnik Update</ion-label>
+        </ion-item>
+        <ion-item button routerLink="/server-status" lines="none">
+          <ion-icon slot="start" name="wifi"></ion-icon>
+          <ion-label>Server Status</ion-label>
+        </ion-item>
+      </ion-list>
+    </section>
 
-      <ion-item button routerLink="/zeroconf">
-        <ion-icon slot="start" name="search"></ion-icon>
-        <ion-label>Search Devices</ion-label>
-      </ion-item>
-
-      <ion-item button (click)="demoMode.enabled() ? exitDemoMode() : enableDemoMode()">
-        <ion-icon slot="start" [name]="demoMode.enabled() ? 'stop-circle-outline' : 'play-circle-outline'"></ion-icon>
-        <ion-label>{{ demoMode.enabled() ? 'Exit Demo Mode' : 'Enable Demo Mode' }}</ion-label>
-      </ion-item>
-      <ion-item button routerLink="/beatnik-update">
-        <ion-icon slot="start" name="cloud-download"></ion-icon>
-        <ion-label>Beatnik Update</ion-label>
-      </ion-item>
-
-      <!-- <ion-item button routerLink="/camilla-dsp">
-        <ion-icon slot="start" name="hardware-chip"></ion-icon>
-        <ion-label>Camilla DSP Setup</ion-label>
-      </ion-item> -->
-
-
-
-      <!-- <ion-item button routerLink="/setup-server/192.168.1.114">
-        <ion-icon slot="start" name="server"></ion-icon>
-        <ion-label>Setup Server</ion-label>
-      </ion-item>
-      <ion-item button routerLink="/setup-soundcard/192.168.1.114">
-        <ion-icon slot="start" name="hardware-chip"></ion-icon>
-        <ion-label>Setup Soundcard</ion-label>
-      </ion-item>
-      <ion-item button routerLink="/setup-device-group-name/192.168.1.114">
-      <ion-icon slot="start" name="people"></ion-icon>
-        <ion-label>Setup Device Group Name</ion-label>
-      </ion-item> -->
-
-      <ion-item lines="none">
-      </ion-item>
-    </ion-list>
+    <section>
+      <ion-list-header class="section-header">
+        <ion-label>App</ion-label>
+      </ion-list-header>
+      <ion-list>
+        <ion-item button routerLink="/settings">
+          <ion-icon slot="start" name="settings"></ion-icon>
+          <ion-label>Settings</ion-label>
+        </ion-item>
+        <ion-item button lines="none" (click)="demoMode.enabled() ? exitDemoMode() : enableDemoMode()">
+          <ion-icon slot="start" [name]="demoMode.enabled() ? 'stop-circle-outline' : 'play-circle-outline'"></ion-icon>
+          <ion-label>{{ demoMode.enabled() ? 'Exit Demo Mode' : 'Enable Demo Mode' }}</ion-label>
+        </ion-item>
+      </ion-list>
+    </section>
   </div>
-  <p class="version-label">v.{{version}}</p>
-
 </ion-content>
