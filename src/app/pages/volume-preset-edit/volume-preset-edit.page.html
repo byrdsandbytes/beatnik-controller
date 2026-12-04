@@ -29,7 +29,9 @@
           </ion-label>
           <div style="display: flex; align-items: center; margin-top: 4px;">
             <ion-icon name="volume-low-outline" color="medium"></ion-icon>
-            <ion-range [min]="0" [max]="100" [(ngModel)]="preset.volumePercent" [pin]="true" style="flex: 1; padding: 0 12px;">
+            <ion-range [min]="0" [max]="100" [step]="1" [ngModel]="preset.volumePercent" [pin]="true"
+              (ionKnobMoveStart)="onKnobMoveStart(preset, $event)" (ionInput)="onVolumeInput(preset, $event)"
+              (ionKnobMoveEnd)="onKnobMoveEnd(preset, $event)" style="flex: 1; padding: 0 12px;">
             </ion-range>
             <ion-label color="medium" style="margin: 0; width: 45px; text-align: right;">{{preset.volumePercent}}%</ion-label>
           </div>

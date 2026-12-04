@@ -1,0 +1,90 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="now-playing" [class.hide-cursor]="!controlsVisible()"
+  [class.cover-only]="coverOnly()" [ngClass]="'bg-' + background()">
+  @if (view$ | async; as view) {
+    @if (background() === 'ambient') {
+      <!-- Ambient backdrop: the cover, blurred and darkened -->
+      @for (src of [view.cover]; track src) {
+        <div class="backdrop" [class.no-cover]="!view.hasCover" [style.background-image]="view.hasCover ? 'url(&quot;' + src + '&quot;)' : null"></div>
+      }
+    }
+
+    <main class="stage" [style.transform]="drift()" [class.idle]="!view.playing" [class.offline]="!view.online">
+      <div class="cover-frame">
+        @for (src of [view.cover]; track src) {
+          <img class="cover" [class.placeholder]="!view.hasCover" [src]="src" (error)="onCoverError($event)" [alt]="view.title ? 'Cover of ' + view.title : 'No cover'">
+        }
+      </div>
+
+      @if (!coverOnly()) {
+      <section class="meta" aria-live="polite">
+        <p class="room">
+          {{ view.room }}
+          @if (view.source) {
+            <span class="source">· {{ view.source }}</span>
+          }
+        </p>
+
+        @if (view.title) {
+          <h1 class="title">{{ view.title }}</h1>
+          @if (view.artist) {
+            <p class="artist">{{ view.artist }}</p>
+          }
+          @if (view.album) {
+            <p class="album">{{ view.album }}</p>
+          }
+        } @else {
+          <h1 class="title muted">{{ view.online ? 'Nothing playing' : 'Offline' }}</h1>
+          @if (view.streamName) {
+            <p class="album">{{ view.streamName }}</p>
+          }
+        }
+
+        <p class="status" [class.playing]="view.playing">
+          @if (view.playing) {
+            <span class="meter" aria-hidden="true"><i></i><i></i><i></i></span> Playing
+          } @else {
+            <span class="dot" aria-hidden="true"></span> {{ view.online ? 'Idle' : 'Offline' }}
+          }
+        </p>
+      </section>
+      }
+    </main>
+  } @else {
+    <main class="stage">
+      <section class="meta">
+        <h1 class="title muted">Room not found</h1>
+        <p class="album">This room is not on the Snapcast server (any more).</p>
+      </section>
+    </main>
+  }
+
+  @if (!coverOnly()) {
+    <time class="clock" [attr.datetime]="now().toISOString()">{{ now() | date: 'HH:mm' }}</time>
+  }
+
+  <nav class="controls" [class.visible]="controlsVisible()" aria-label="Now playing controls">
+    <ion-button fill="clear" class="control" (click)="close()" aria-label="Close">
+      <ion-icon slot="icon-only" name="close"></ion-icon>
+    </ion-button>
+    <ion-button fill="clear" class="control mode-toggle" [class.active]="coverOnly()" (click)="toggleCoverOnly()"
+      [attr.aria-pressed]="coverOnly()">
+      <ion-icon slot="start" [name]="coverOnly() ? 'square' : 'square-outline'" aria-hidden="true"></ion-icon>
+      Cover only
+    </ion-button>
+    <div class="background-picker" role="radiogroup" aria-label="Background">
+      @for (option of backgrounds; track option.value) {
+        <button type="button" role="radio" class="bg-option" [class.active]="background() === option.value"
+          [attr.aria-checked]="background() === option.value" (click)="setBackground(option.value)">
+          <span class="swatch" [ngClass]="'swatch-' + option.value" aria-hidden="true"></span>
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    @if (fullscreen.available) {
+      <ion-button fill="clear" class="control" (click)="toggleFullscreen()"
+        [attr.aria-label]="fullscreen.active() ? 'Exit fullscreen' : 'Fullscreen'">
+        <ion-icon slot="icon-only" [name]="fullscreen.active() ? 'contract-outline' : 'expand-outline'"></ion-icon>
+      </ion-button>
+    }
+  </nav>
+</ion-content>

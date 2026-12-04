@@ -6,7 +6,8 @@ import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import { HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
+import { DemoApiInterceptor } from './services/demo/demo-api.interceptor';
 
 @NgModule({
   declarations: [AppComponent],
@@ -17,7 +18,11 @@ import { HttpClientModule } from '@angular/common/http';
       
     }
   ), AppRoutingModule],
-  providers: [{ provide: RouteReuseStrategy, useClass: IonicRouteStrategy }],
+  providers: [
+    { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    // Demo mode: answers Beatnik API requests from a simulated device
+    { provide: HTTP_INTERCEPTORS, useClass: DemoApiInterceptor, multi: true },
+  ],
   bootstrap: [AppComponent],
 })
 export class AppModule {}

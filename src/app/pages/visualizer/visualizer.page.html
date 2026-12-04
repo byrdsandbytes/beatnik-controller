@@ -1,0 +1,39 @@
+<ion-content [fullscreen]="true" [scrollY]="false" class="visualizer" [class.hide-cursor]="!controlsVisible()">
+  <canvas #canvas class="canvas" role="img" (pointerup)="onCanvasTap($event)" [attr.aria-label]="'Music visualizer, ' + scene() + ' scene'"></canvas>
+
+  @if (meters().length) {
+    <!-- Always there, faded in / out with the VU scene (no pop while the canvas crossfades) -->
+    <div class="vu-console" [class.visible]="scene() === 'vu'" [class.many]="meters().length > 2" [style.--meters]="meters().length"
+      [attr.aria-hidden]="scene() !== 'vu'">
+      @for (meter of meters(); track $index) {
+        <app-vu-meter [label]="meter.label" [rms]="meter.rms" [peak]="meter.peak"></app-vu-meter>
+      }
+    </div>
+  }
+
+  @if (connection() !== 'Connected') {
+    <p class="hint" aria-live="polite">
+      {{ connection() === 'Connecting' ? 'Connecting to CamillaDSP…' : 'Waiting for CamillaDSP…' }}
+    </p>
+  }
+
+  <nav class="controls" [class.visible]="controlsVisible()" aria-label="Visualizer controls">
+    <ion-button fill="clear" class="control close" (click)="close()" aria-label="Close">
+      <ion-icon slot="icon-only" name="close"></ion-icon>
+    </ion-button>
+    <div class="mode-picker" role="radiogroup" aria-label="Scene">
+      @for (option of modes(); track option.value) {
+        <button type="button" role="radio" class="mode-option" [class.active]="mode() === option.value"
+          [attr.aria-checked]="mode() === option.value" (click)="setMode(option.value)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    @if (fullscreen.available) {
+      <ion-button fill="clear" class="control fullscreen" (click)="fullscreen.toggle()"
+        [attr.aria-label]="fullscreen.active() ? 'Exit fullscreen' : 'Fullscreen'">
+        <ion-icon slot="icon-only" [name]="fullscreen.active() ? 'contract-outline' : 'expand-outline'"></ion-icon>
+      </ion-button>
+    }
+  </nav>
+</ion-content>

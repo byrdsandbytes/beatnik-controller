@@ -6,7 +6,8 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-refresher [pullFactor]="0.5" [pullMin]="100" [pullMax]="300" slot="fixed" (ionRefresh)="handleRefresh($event)">
+  <ion-refresher [pullFactor]="0.5" [pullMin]="100" [pullMax]="300" slot="fixed" (ionRefresh)="handleRefresh($event)"
+    (ionPull)="scaleTitleWhilePulling($event)">
 
     <ion-refresher-content class="refresher" pullingIcon="chevron-down-outline" pullingText="Pull to refresh"
       [refreshingText]="refreshingText">
@@ -17,7 +18,6 @@
     <ion-header collapse="condense">
       <div class="header-note">
         <span>{{today | date:"EEEE, d.MMMM"}}</span>
-
       </div>
       <ion-toolbar class="ion-margin-top">
         <ion-title size="large" class="household-title" role="button" tabindex="0"
@@ -96,9 +96,7 @@
           </ng-container>
         </swiper>
       </div>
-      <div class="container">
-
-
+      <div class="container streams-section">
         <ion-list-header>
           <ion-label><span>{{ userPreeferenceUsername | possessive }}</span>
             Streams</ion-label>

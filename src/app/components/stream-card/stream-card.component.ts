@@ -3,14 +3,14 @@ import { RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { Group, Stream } from 'src/app/model/snapcast.model';
 import {
-  artistText, groupName, isGroupOnline, sourceIcon, sourceLabel, statusLabel, streamDuration, streamName,
+  artistText, groupName, isGroupOnline, sourceLabel, statusLabel, streamName,
 } from 'src/app/model/stream-display';
 import { CoverDataService } from 'src/app/services/cover-data.service';
 import { SnapcastService } from 'src/app/services/snapcast.service';
 
 /**
- * One Snapcast stream as a "now playing" card: cover, source, state, track info and the rooms playing it.
- * Links to the stream details.
+ * One Snapcast stream, typography first (like the device card): state and source, stream name, current
+ * track, a small square cover and the rooms playing it. Links to the stream details.
  */
 @Component({
   selector: 'app-stream-card',
@@ -37,13 +37,19 @@ export class StreamCardComponent {
   readonly cover = computed(() => this.covers.coverSrc(this.metadata(), this.snapcast.serverHost));
 
   readonly name = computed(() => streamName(this.stream()));
-  readonly sourceIcon = computed(() => sourceIcon(this.stream()));
-  readonly sourceLabel = computed(() => sourceLabel(this.stream()));
-  readonly artist = computed(() => artistText(this.stream()));
-  readonly duration = computed(() => streamDuration(this.stream()));
 
-  /** "Album · 5:50" (either part may be missing). */
-  readonly albumLine = computed(() => [this.metadata()?.album, this.duration()].filter(Boolean).join(' · '));
+  /** Source type ("AirPlay"), only when it adds something to the name. */
+  readonly sourceLabel = computed(() => {
+    const label = sourceLabel(this.stream());
+    return label.toLowerCase() === this.name().toLowerCase() ? '' : label;
+  });
+
+  readonly trackTitle = computed(() => this.metadata()?.title ?? '');
+  readonly trackArtist = computed(() => (this.trackTitle() ? artistText(this.stream()) : ''));
+
+  /** "Title — Artist", for the accessible label. */
+  readonly nowPlaying = computed(() =>
+    [this.trackTitle(), this.trackArtist()].filter(Boolean).join(' — '));
 
   /** Groups set to this stream, with their display name and whether any client is connected. */
   readonly rooms = computed(() => this.groups()

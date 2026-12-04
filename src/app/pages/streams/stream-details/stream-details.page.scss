@@ -1,3 +1,5 @@
+@use '../../../../theme/cards';
+
 // Dark sections in the style of the CamillaDSP panel (uppercase headers, flat primary cards).
 ion-card {
   box-shadow: none;
@@ -10,7 +12,7 @@ ion-list-header {
 
   ion-label {
     font-size: 0.9rem;
-    font-weight: 600;
+    font-weight: var(--beatnik-heading-weight);
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
@@ -63,7 +65,7 @@ ion-card ion-note {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 0; // album art is always square
   background: rgba(var(--ion-color-primary-contrast-rgb), 0.08);
 }
 
@@ -103,7 +105,7 @@ ion-card ion-note {
   font-size: 0.7rem;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   border: 1px solid rgba(var(--ion-color-primary-contrast-rgb), 0.25);
   color: var(--ion-color-medium);
 
@@ -120,41 +122,12 @@ ion-card ion-note {
   }
 }
 
-.meter {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 10px;
-
-  i {
-    display: block;
-    width: 2px;
-    height: 100%;
-    background: var(--ion-color-success);
-    transform-origin: bottom;
-    animation: meter 0.9s ease-in-out infinite alternate;
-
-    &:nth-child(2) { animation-delay: -0.3s; }
-    &:nth-child(3) { animation-delay: -0.6s; }
-  }
-}
-
-@keyframes meter {
-  from { transform: scaleY(0.25); }
-  to { transform: scaleY(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .meter i {
-    animation: none;
-    transform: scaleY(0.7);
-  }
-}
+@include cards.meter;
 
 .title {
   margin: 0 0 4px;
   font-size: 1.35rem;
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
   line-height: 1.25;
   color: var(--ion-color-primary-contrast);
 
@@ -199,7 +172,7 @@ ion-item.offline {
 
 ion-item h3 {
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
 }
 
 ion-item p {
@@ -227,7 +200,7 @@ ion-accordion {
     max-height: 360px;
     overflow: auto;
     padding: 12px;
-    border-radius: 4px;
+    border-radius: 0;
     font-size: 0.7rem;
     line-height: 1.5;
     white-space: pre-wrap;

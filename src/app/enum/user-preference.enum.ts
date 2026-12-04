@@ -11,4 +11,11 @@ export enum UserPreference {
     GROUP_ORDER = 'groupOrder',
     HOUSEHOLDS = 'households',
     ACTIVE_HOUSEHOLD_ID = 'activeHouseholdId',
+    NOW_PLAYING_COVER_ONLY = 'nowPlayingCoverOnly',
+    NOW_PLAYING_BACKGROUND = 'nowPlayingBackground',
+    VISUALIZER_MODE = 'visualizerMode',
+    /** The hidden "Rails" visualizer scene was unlocked (riddle on a mustard wave of the Waves scene). */
+    RAILS_UNLOCKED = 'railsUnlocked',
+    /** The hidden "Synth" visualizer scene was unlocked (riddle on the blue wave of the Waves scene). */
+    SYNTH_UNLOCKED = 'synthUnlocked',
 }

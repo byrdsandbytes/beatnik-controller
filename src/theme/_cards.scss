@@ -1,0 +1,262 @@
+// Shared styles for the typography-first cards (device card, stream card) and the pages that list them.
+// Colours come from the theme (--beatnik-card-*, variables.scss).
+//
+// Card markup:
+//   <ion-card class="…">
+//     <… class="body">
+//       <div class="info">
+//         <p class="eyebrow"><span class="status">…</span><span class="context">…</span></p>
+//         <h2 class="title">…</h2>
+//         <p class="track">…</p> <p class="artist">…</p>
+//       </div>
+//       <img class="thumb">
+//     </…>
+//     <div class="footer"><div class="list"><… class="item">…</…></div></div>
+//   </ion-card>
+
+// Small animated level meter for playing items ("▮▮▮"): <span class="meter"><i></i><i></i><i></i></span>
+@mixin meter {
+  .meter {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 10px;
+
+    i {
+      display: block;
+      width: 2px;
+      height: 100%;
+      background: var(--ion-color-success);
+      transform-origin: bottom;
+      animation: meter 0.9s ease-in-out infinite alternate;
+
+      &:nth-child(2) { animation-delay: -0.3s; }
+      &:nth-child(3) { animation-delay: -0.6s; }
+    }
+  }
+
+  @keyframes meter {
+    from { transform: scaleY(0.25); }
+    to { transform: scaleY(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .meter i {
+      animation: none;
+      transform: scaleY(0.7);
+    }
+  }
+}
+
+// $card: the ion-card's class, e.g. '.device-card'.
+@mixin card($card) {
+  :host {
+    display: block;
+    height: 100%;
+  }
+
+  #{$card} {
+    --background: var(--beatnik-card-background);
+    --color: var(--beatnik-card-color);
+    margin: 0;
+    height: 100%;
+    box-shadow: var(--beatnik-card-shadow);
+    border: 1px solid var(--beatnik-card-border);
+    display: flex;
+    flex-direction: column;
+
+    // A tappable card wraps its content in an inner button: make that the full-height column too,
+    // so the footer stays at the bottom when cards in a row have different heights.
+    &::part(native) {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+  }
+
+  .body {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px 18px 16px;
+  }
+
+  .info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // State and context: "▮▮▮ PLAYING   AIRPLAY"
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 8px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--beatnik-card-muted);
+  }
+
+  .status {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    &.playing {
+      color: var(--beatnik-card-color);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--beatnik-card-muted);
+    }
+
+    &.muted .dot {
+      background: var(--ion-color-warning);
+    }
+
+    &.offline .dot {
+      background: var(--ion-color-danger);
+    }
+  }
+
+  .context {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @include meter;
+
+  .title {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: var(--beatnik-heading-weight);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--beatnik-card-color);
+    overflow-wrap: anywhere;
+  }
+
+  .track,
+  .artist {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .track {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--beatnik-card-color);
+
+    &.muted {
+      font-weight: 400;
+      color: var(--beatnik-card-muted);
+    }
+  }
+
+  .artist {
+    font-size: 0.8rem;
+    color: var(--beatnik-card-muted);
+  }
+
+  .thumb {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+  }
+
+  // Footer: plain text items separated by "|", always at the bottom of the card.
+  // Every item starts with a "|"; the list is shifted left by one separator so the "|" in front of the
+  // first item of each line is clipped (no stray separator after wrapping).
+  .footer {
+    margin: auto 18px 0;
+    padding: 10px 0 14px;
+    overflow: hidden;
+  }
+
+  .list {
+    --separator-width: 21px;
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    margin-left: calc(-1 * var(--separator-width));
+  }
+
+  // Plain inline text, no nested flex: Safari squeezed flex items with breakable text onto two lines.
+  .item {
+    display: block;
+    flex: 0 0 auto; // move to the next line instead of shrinking
+    max-width: 100%;
+    overflow-wrap: break-word; // never cut off; only text longer than the whole line breaks
+    font-size: 0.75rem;
+    color: var(--beatnik-card-color);
+
+    &:not(.none)::before {
+      content: '|';
+      content: '|' / ''; // decorative: not read out
+      display: inline-block;
+      width: var(--separator-width);
+      text-align: center;
+      color: rgba(var(--beatnik-card-color-rgb), 0.3);
+    }
+
+    &.offline {
+      opacity: 0.45;
+    }
+
+    &.none {
+      margin-left: var(--separator-width);
+      color: var(--beatnik-card-muted);
+    }
+  }
+}
+
+// Section headers as small labels ("ONLINE 5"), like the status line on the cards:
+// <ion-list-header class="section-header"><ion-label>…</ion-label></ion-list-header>
+@mixin section-header {
+  .section-header {
+    min-height: 0;
+    padding-top: 20px;
+    padding-bottom: 10px;
+
+    ion-label {
+      margin: 0;
+      font-size: 0.7rem;
+      font-weight: var(--beatnik-heading-weight);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ion-color-medium); // on the page, not on a card
+    }
+  }
+}
+
+// A page listing cards in sections ("ONLINE 5", "PLAYING 2"). $grid: the class of the card grid.
+@mixin card-list-page($grid) {
+  // Bootstrap row: keep it inside the page (no negative side margins, the tab page container has no padding);
+  // 12px + the columns' 4px gutter puts the cards at 16px.
+  #{$grid} {
+    margin-inline: 0;
+    padding: 0 12px;
+  }
+
+  @include section-header;
+
+  .count {
+    margin-left: 6px;
+    font-weight: 400;
+  }
+
+  section + section {
+    margin-top: 8px;
+  }
+}

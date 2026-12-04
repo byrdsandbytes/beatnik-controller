@@ -51,7 +51,7 @@ export class ChooseSpeakersComponent implements OnInit {
       const response = await firstValueFrom(
         this.http.get<{ speakers: Speaker[] }>('assets/speakers/speakers-data.json')
       );
-      this.speakers = response.speakers;
+      this.speakers = response.speakers.filter(speaker => !speaker.hidden); // hidden: not offered for new choices
       this.filteredSpeakers = [...this.speakers];
       console.log('Speakers loaded:', this.speakers);
       this.types = this.getTypesFromJson();

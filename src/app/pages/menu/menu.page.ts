@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Household } from 'src/app/model/household.model';
 import { HouseholdService } from 'src/app/services/household.service';
+import { DemoModeService } from 'src/app/services/demo/demo-mode.service';
 
 @Component({
   selector: 'app-menu',
@@ -21,22 +22,23 @@ export class MenuPage implements OnInit {
     private snapcastService: SnapcastService,
     private router: Router,
     private householdService: HouseholdService,
+    readonly demoMode: DemoModeService,
   ) {
     this.activeHousehold$ = this.householdService.activeHousehold$;
   }
 
   ngOnInit() {
     this.householdService.ensureLoaded();
-       this.version = packageJson.version;
-
-  }
-
-  async getVersion() {
-    // get version from package.json
+    this.version = packageJson.version;
   }
 
   enableDemoMode() {
     this.snapcastService.mockServerState();
+    this.router.navigate(['/tabs/dashboard']);
+  }
+
+  exitDemoMode() {
+    this.snapcastService.exitDemoMode();
     this.router.navigate(['/tabs/dashboard']);
   }
 

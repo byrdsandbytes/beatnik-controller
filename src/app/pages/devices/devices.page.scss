@@ -1,16 +1,9 @@
-.device-grid {
-  padding: 0 16px;
-}
+// Card list page (shared styles: src/theme/_cards.scss).
+@use '../../../theme/cards';
+@use '../../../theme/page-header';
 
-.count {
-  margin-left: 6px;
-  font-weight: 400;
-  color: var(--ion-color-medium);
-}
-
-section + section {
-  margin-top: 8px;
-}
+@include cards.card-list-page('.device-grid');
+@include page-header.tab-page;
 
 .hint {
   margin: 8px 16px 12px;
@@ -24,7 +17,7 @@ section + section {
 
   ion-item h3 {
     font-size: 0.9rem;
-    font-weight: 600;
+    font-weight: var(--beatnik-heading-weight);
   }
 
   ion-item p {

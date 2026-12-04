@@ -16,7 +16,6 @@
       "year": 1980,
       "type": "Floor-standing"
     },
-   
     {
       "id": "sp.3",
       "image": "assets/speakers/img/KEF_IQ7_2005.webp",
@@ -24,8 +23,7 @@
       "model": "IQ7",
       "year": 2005,
       "type": "Floor-standing"
-    }
-    ,
+    },
     {
       "id": "sp.4",
       "image": "assets/speakers/img/JBL_xti20.webp",
@@ -34,7 +32,148 @@
       "year": 2000,
       "type": "Bookshelf"
     },
-
+    {
+      "id": "sp.5",
+      "image": "assets/speakers/img/Akai_SW-155.webp",
+      "manufacturer": "Akai",
+      "model": "SW-155",
+      "year": 1970,
+      "type": "Bookshelf",
+      "hidden": true
+    },
+    {
+      "id": "sp.6",
+      "image": "assets/speakers/img/Argon_Forus_5_Walnut.webp",
+      "manufacturer": "Argon Audio",
+      "model": "Forus 5 Walnut",
+      "year": 2023,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.7",
+      "image": "assets/speakers/img/Argon_Forus_5_Black.webp",
+      "manufacturer": "Argon Audio",
+      "model": "Forus 5 Black",
+      "year": 2023,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.8",
+      "image": "assets/speakers/img/Argon_Forus_5_White.webp",
+      "manufacturer": "Argon Audio",
+      "model": "Forus 5 White",
+      "year": 2023,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.9",
+      "image": "assets/speakers/img/Heco_Aurora_XT_300_Black_Oak.webp",
+      "manufacturer": "Heco",
+      "model": "Aurora XT 300 Black Oak",
+      "year": 2025,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.10",
+      "image": "assets/speakers/img/Heco_Aurora_XT_300_Black_Walnut.webp",
+      "manufacturer": "Heco",
+      "model": "Aurora XT 300 Black Walnut",
+      "year": 2025,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.11",
+      "image": "assets/speakers/img/Canton_GLE_15_OnWall.webp",
+      "manufacturer": "Canton",
+      "model": "GLE 15 OnWall",
+      "year": 2021,
+      "type": "On-wall"
+    },
+    {
+      "id": "sp.12",
+      "image": "assets/speakers/img/Magnat_Monitor_S30_Black.webp",
+      "manufacturer": "Magnat",
+      "model": "Monitor S30 Black",
+      "year": 2021,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.13",
+      "image": "assets/speakers/img/Magnat_Monitor_S30_Walnut.webp",
+      "manufacturer": "Magnat",
+      "model": "Monitor S30 Walnut",
+      "year": 2021,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.14",
+      "image": "assets/speakers/img/KEF_LS50_Meta_Carbon_Black.webp",
+      "manufacturer": "KEF",
+      "model": "LS50 Meta Carbon Black",
+      "year": 2020,
+      "type": "Bookshelf",
+      "hidden": true
+    },
+    {
+      "id": "sp.15",
+      "image": "assets/speakers/img/KEF_LS50_Meta_Mineral_White.webp",
+      "manufacturer": "KEF",
+      "model": "LS50 Meta Mineral White",
+      "year": 2020,
+      "type": "Bookshelf",
+      "hidden": true
+    },
+    {
+      "id": "sp.16",
+      "image": "assets/speakers/img/KEF_LS50_Meta_Moss_Green.webp",
+      "manufacturer": "KEF",
+      "model": "LS50 Meta Moss Green",
+      "year": 2020,
+      "type": "Bookshelf",
+      "hidden": true
+    },
+    {
+      "id": "sp.17",
+      "image": "assets/speakers/img/KEF_LS50_Meta_Sand_Shell.webp",
+      "manufacturer": "KEF",
+      "model": "LS50 Meta Sand Shell",
+      "year": 2020,
+      "type": "Bookshelf",
+      "hidden": true
+    },
+    {
+      "id": "sp.18",
+      "image": "assets/speakers/img/Piega_TS_3_Aluminium.webp",
+      "manufacturer": "Piega",
+      "model": "TS 3 Aluminium",
+      "year": 2006,
+      "type": "Bookshelf",
+      "hidden": true
+    },
+    {
+      "id": "sp.19",
+      "image": "assets/speakers/img/DALI_Zensor_1_Black_Ash.webp",
+      "manufacturer": "DALI",
+      "model": "Zensor 1 Black Ash",
+      "year": 2013,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.20",
+      "image": "assets/speakers/img/DALI_Zensor_1_White.webp",
+      "manufacturer": "DALI",
+      "model": "Zensor 1 White",
+      "year": 2013,
+      "type": "Bookshelf"
+    },
+    {
+      "id": "sp.21",
+      "image": "assets/speakers/img/DALI_Zensor_1_Light_Walnut.webp",
+      "manufacturer": "DALI",
+      "model": "Zensor 1 Light Walnut",
+      "year": 2013,
+      "type": "Bookshelf"
+    },
     {
       "id": "rc.1",
       "image": "assets/speakers/img/Meridian_F80.webp",
@@ -83,7 +222,5 @@
       "year": 2026,
       "type": "Generic"
     }
-
-
   ]
 }

@@ -1,0 +1,46 @@
+// Header of the tab pages (dashboard, devices, streams, menu); the dashboard is the reference:
+//   <ion-header class="ion-no-border"><ion-toolbar color="light"><ion-title>…</ion-title></ion-toolbar></ion-header>
+//   <ion-content [fullscreen]="true">
+//     <div class="container">
+//       <ion-header collapse="condense">
+//         <div class="header-note"><span>Friday, 4.December | Online 4/5 | …</span></div>
+//         <ion-toolbar class="ion-margin-top"><ion-title size="large">…</ion-title></ion-toolbar>
+//       </ion-header>
+//       …
+// The .container keeps the centred column on wide screens but drops Bootstrap's 12px side padding:
+// the headers, cards and list items bring their own 16px, so title and content start at 16px on a phone.
+
+$inset: 16px;
+$space-above: 24px; // air between the toolbar and the label + large title
+$space-below: 8px; // and between the large title and the content
+
+@mixin tab-page {
+  .container {
+    padding-inline: 0;
+  }
+
+  // iOS large title block: pushed down a bit, with some room below it.
+  ion-header[collapse='condense'] {
+    padding-top: $space-above;
+    margin-bottom: $space-below;
+  }
+
+  // Material has no large title: line its toolbar title up with the content instead (default 20px).
+  ion-title.md {
+    padding-inline: $inset;
+  }
+
+  // Small label above the large title (date, "Online 4/5", "Playing 2/3").
+  .header-note {
+    // Takes no height (line-height 0): the text hangs into the toolbar below, so stack it above the toolbar
+    // (iOS toolbars have z-index 10), whose background otherwise cuts off its bottom.
+    position: relative;
+    z-index: 11;
+    margin: 0 0 -12px 16px; // left: the large title's inset
+    line-height: 0;
+    font-size: 12px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: var(--ion-color-medium);
+  }
+}

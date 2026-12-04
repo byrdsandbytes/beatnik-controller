@@ -63,7 +63,7 @@ $line: 1px solid var(--ion-color-step-300, #c8c7cc);
   .card-list { background: transparent; padding: 0; }
 
   ion-card-header { padding: 10px 12px 4px; }
-  ion-card-title { font-size: 0.9rem; font-weight: 600; word-break: break-word; }
+  ion-card-title { font-size: 0.9rem; font-weight: var(--beatnik-heading-weight); word-break: break-word; }
   ion-card-subtitle { font-size: 0.65rem; letter-spacing: 0.04em; }
   ion-card-content { padding: 4px 12px 10px; font-size: 0.75rem; line-height: 1.3; }
   ion-badge { font-size: 0.65rem; }

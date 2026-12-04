@@ -1,16 +1,9 @@
-.stream-grid {
-  padding: 0 16px;
-}
+// Card list page (shared styles: src/theme/_cards.scss).
+@use '../../../theme/cards';
+@use '../../../theme/page-header';
 
-.count {
-  margin-left: 6px;
-  font-weight: 400;
-  color: var(--ion-color-medium);
-}
-
-section + section {
-  margin-top: 8px;
-}
+@include cards.card-list-page('.stream-grid');
+@include page-header.tab-page;
 
 .bottom-padding {
   height: 80px;

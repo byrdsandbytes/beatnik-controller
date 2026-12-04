@@ -74,6 +74,23 @@ export class DeviceDetailsPage implements OnInit {
     });
   }
 
+  /** Fullscreen cover + track info of this room, e.g. for a wall-mounted iPad. */
+  openNowPlayingFullscreen(): void {
+    if (this.id) {
+      this.router.navigate(['/now-playing', this.id]);
+    }
+  }
+
+  /** Fullscreen music visualizer driven by this room's CamillaDSP levels. */
+  async openVisualizer(): Promise<void> {
+    const ip = await this.hostAddressService.resolve(this.group?.clients[0]?.host);
+    if (!ip) {
+      console.error('DeviceDetailsPage: No client address available for the visualizer');
+      return;
+    }
+    this.router.navigate(['/visualizer'], { queryParams: { url: `ws://${ip}:1234`, group: this.id } });
+  }
+
   async openCamillaDspFullscreen(): Promise<void> {
     const ip = await this.hostAddressService.resolve(this.group?.clients[0]?.host);
     if (!ip) {

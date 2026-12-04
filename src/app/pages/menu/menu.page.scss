@@ -1,6 +1,9 @@
-.version-label {
-  font-size: 12px;
-  color: gray;
-  text-align: center;
-  margin-top: 16px;
+@use '../../../theme/page-header';
+@use '../../../theme/cards';
+
+@include page-header.tab-page;
+@include cards.section-header; // same small uppercase headers as on the devices and streams pages
+
+section + section {
+  margin-top: 8px;
 }

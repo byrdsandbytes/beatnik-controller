@@ -1,0 +1,42 @@
+import { DEMO_PLAYBACK_CONFIGS, DemoBeatnikApi } from './demo-beatnik-api';
+
+describe('DemoBeatnikApi', () => {
+  let api: DemoBeatnikApi;
+  const base = 'http://192.168.1.151:3000/api';
+
+  beforeEach(() => api = new DemoBeatnikApi());
+
+  it('ignores non Beatnik API URLs', () => {
+    expect(api.handle('GET', 'assets/mock/json/server-state.json', null)).toBeNull();
+    expect(api.handle('GET', 'http://192.168.1.151:1780/jsonrpc', null)).toBeNull();
+  });
+
+  it('answers hardware, system, snapcast and update reads', () => {
+    for (const path of ['hardware/hats', 'hardware/status', 'hardware/camilla/configs', 'system/info', 'snapcast/status', 'update/status', 'update/versions']) {
+      const response = api.handle('GET', `${base}/${path}`, null)!;
+      expect(response.status).withContext(path).toBe(200);
+      expect(response.body).withContext(path).toBeTruthy();
+    }
+    const info = api.handle('GET', `${base}/system/info`, null)!.body as { totalRam: number; freeRam: number };
+    expect(info.totalRam).toBeLessThan(100_000); // MB, not bytes
+  });
+
+  it('keeps changes per device for the session', () => {
+    api.handle('PUT', `${base}/hardware/camilla/configs/default`, { fileName: 'loudness.yml' });
+    api.handle('POST', `${base}/hardware/apply`, { hatId: 'hifiberry-amp2' });
+    api.handle('POST', `${base}/snapcast/enable`, {});
+
+    const status = api.handle('GET', `${base}/hardware/status`, null)!.body as { camillaConfigFile: string; currentConfig: { id: string } };
+    expect(status.camillaConfigFile).toBe('loudness.yml');
+    expect(status.currentConfig.id).toBe('hifiberry-amp2');
+    expect(api.handle('GET', `${base}/snapcast/status`, null)!.body).toEqual({ active: true, enabled: true });
+
+    // another device is independent
+    const other = api.handle('GET', 'http://10.0.0.7:3000/api/hardware/camilla/configs/default', null)!.body as { fileName: string };
+    expect(DEMO_PLAYBACK_CONFIGS).toContain(other.fileName);
+  });
+
+  it('answers unknown endpoints with 404', () => {
+    expect(api.handle('DELETE', `${base}/hardware/everything`, null)!.status).toBe(404);
+  });
+});

@@ -18,7 +18,7 @@ ion-list-header {
 /* Typography: one consistent scale for the CamillaDSP panels */
 ion-list-header ion-label {
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -26,7 +26,7 @@ ion-list-header ion-label {
 ion-card-title,
 ion-card-subtitle {
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
   letter-spacing: 0.02em;
   text-transform: none;
 }
@@ -51,7 +51,7 @@ ion-item ion-note {
   margin: 0 0 1rem;
   text-align: center;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ion-color-medium);
@@ -106,7 +106,7 @@ ion-list-header:has(.meter-style-segment) {
 
 /* Toggles: visible track and knob on dark cards */
 ion-toggle {
-  --track-background: rgba(245, 243, 232, 0.25);
+  --track-background: rgba(var(--beatnik-cream-rgb), 0.25);
   --track-background-checked: var(--ion-color-secondary);
   --handle-background: var(--ion-color-light);
   --handle-background-checked: var(--ion-color-light);

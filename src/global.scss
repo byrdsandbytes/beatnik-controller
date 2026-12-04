@@ -82,6 +82,23 @@ ion-tab-bar {
     font-display: swap;
   }
   
+  /* Medium: headings (--beatnik-heading-weight) */
+  @font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-weight: 500;
+    src: url('assets/fonts/IBMPlexMono-Medium.ttf') format('truetype');
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: italic;
+    font-weight: 500;
+    src: url('assets/fonts/IBMPlexMono-MediumItalic.ttf') format('truetype');
+    font-display: swap;
+  }
+
   /* Semi-Bold */
   @font-face {
     font-family: 'IBM Plex Mono';
@@ -128,6 +145,20 @@ ion-alert .alert-button {
   -webkit-tap-highlight-color: transparent !important;
 }
 
+// Dark mode: alerts take their button / radio / checkbox / focus colour from "primary", which is our
+// charcoal and disappears on the dark alert. Inside alerts, primary becomes cream.
+@media (prefers-color-scheme: dark) {
+  // (Not var(--ion-color-light): the dark theme turns "light" into charcoal as well.)
+  ion-alert {
+    --ion-color-primary: var(--beatnik-cream);
+    --ion-color-primary-rgb: var(--beatnik-cream-rgb);
+    --ion-color-primary-contrast: var(--beatnik-charcoal);
+    --ion-color-primary-contrast-rgb: var(--beatnik-charcoal-rgb);
+    --ion-color-primary-shade: var(--beatnik-cream-shade);
+    --ion-color-primary-tint: var(--beatnik-cream-tint);
+  }
+}
+
 // Action sheets: always dark (primary), also in light mode, to match the dark player toolbar.
 // Ionic sets these variables on `.sc-ion-action-sheet-{mode}-h` (one class), so we need
 // element + mode class to win: `ion-action-sheet.ios` / `ion-action-sheet.md`.
@@ -166,7 +197,7 @@ ion-action-sheet.md {
   --button-background-selected-opacity: 0;
 }
 
-// Dark mode: our primary stays dark (#1d1d1e) because it is used as a background (toolbars, cards,
+// Dark mode: our primary stays dark (charcoal) because it is used as a background (toolbars, cards,
 // tab bar, solid buttons). Ionic also uses primary as a *foreground* colour for the elements below,
 // which makes them dark-on-dark. Use the text colour for those instead.
 @media (prefers-color-scheme: dark) {

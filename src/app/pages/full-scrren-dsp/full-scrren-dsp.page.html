@@ -4,6 +4,11 @@
       <ion-back-button defaultHref="/camilla-dsp"></ion-back-button>
     </ion-buttons>
     <ion-title></ion-title>
+    <ion-buttons slot="end" *ngIf="fullscreen.available">
+      <ion-button (click)="fullscreen.toggle()" [attr.aria-label]="fullscreen.active() ? 'Exit fullscreen' : 'Fullscreen'">
+        <ion-icon slot="icon-only" [name]="fullscreen.active() ? 'contract-outline' : 'expand-outline'"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 

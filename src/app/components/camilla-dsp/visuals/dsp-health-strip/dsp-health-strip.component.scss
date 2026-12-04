@@ -36,13 +36,13 @@
   border-color: #666;
 
   &.ok {
-    background: #1f7a3a;
-    box-shadow: 0 0 6px 1px rgba(31, 122, 58, 0.7);
+    background: var(--ion-color-success);
+    box-shadow: 0 0 6px 1px rgba(var(--ion-color-success-rgb), 0.7);
   }
 
   &.amber {
-    background: #f4c708;
-    box-shadow: 0 0 6px 1px rgba(244, 199, 8, 0.7);
+    background: var(--ion-color-warning);
+    box-shadow: 0 0 6px 1px rgba(var(--ion-color-warning-rgb), 0.7);
   }
 }
 

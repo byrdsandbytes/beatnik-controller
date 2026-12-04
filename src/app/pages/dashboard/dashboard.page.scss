@@ -1,18 +1,18 @@
+@use '../../../theme/page-header';
 
+@include page-header.tab-page;
 
 .fab-row{
     min-height: 80px;
+    --bs-gutter-x: 0; // no negative side margins: the tab page container has no padding to absorb them
 }
 
-// Neumorphic ("soft UI") buttons: the button is the page colour, lit from the top left.
-// Highlight and shadow are mixed from the page colour, so they stay warm on the cream background.
+// Neumorphic ("soft UI") buttons: the button is the page colour; shadows from the theme (--beatnik-neu-*).
 // Raised by default; while tapped the shadows flatten (no inset rim, no scaling).
 .custom-fab-button {
     margin: 16px;
 
     --neu-surface: var(--ion-background-color);
-    --neu-highlight: color-mix(in srgb, var(--ion-background-color) 35%, white);
-    --neu-shadow: color-mix(in srgb, var(--ion-background-color) 72%, #5c5232);
 
     --background: var(--neu-surface);
     --background-activated: var(--neu-surface);
@@ -23,9 +23,7 @@
     --background-focused-opacity: 0;
     --color: var(--ion-text-color);
     --ripple-color: transparent;
-    --box-shadow:
-        6px 6px 14px var(--neu-shadow),
-        -6px -6px 14px var(--neu-highlight);
+    --box-shadow: var(--beatnik-neu-shadow);
 
     -webkit-tap-highlight-color: transparent;
 
@@ -39,9 +37,7 @@
     // (Inset shadows would draw a visible rim around the circle, especially in Safari.)
     // Ionic's iOS style also scales a pressed fab up to 110%, which reads as a growing ring: keep the size.
     &.ion-activated {
-        --box-shadow:
-            1px 1px 3px var(--neu-shadow),
-            -1px -1px 3px var(--neu-highlight);
+        --box-shadow: var(--beatnik-neu-shadow-pressed);
         --transform: none;
     }
 
@@ -52,15 +48,6 @@
     }
 }
 
-// On a near-black page there is nothing darker to cast a shadow into:
-// lift the surface slightly, use a deep shadow and a faint highlight.
-@media (prefers-color-scheme: dark) {
-    .custom-fab-button {
-        --neu-surface: color-mix(in srgb, var(--ion-background-color), white 7%);
-        --neu-highlight: rgba(255, 255, 255, 0.07);
-        --neu-shadow: rgba(0, 0, 0, 0.85);
-    }
-}
 
 @media (prefers-reduced-motion: reduce) {
     .custom-fab-button::part(native) {
@@ -69,22 +56,10 @@
 }
 
 
-.header-note {
-    color: var(--ion-color-medium);
-    text-transform: uppercase;
-    font-weight: 400;
-    font-size: 12px;
-    // position: ;
-    // top: -10px;
-    // left:0;
-    z-index: 1000;
-    margin: 0;
-    margin-left: 18px;
-    margin-bottom: -12px;
-    line-height: 0;
+  // Last section: keep the streams clear of the player sheet (initial breakpoint 25% of the screen)
+  .streams-section {
+    padding-bottom: calc(25vh + 24px);
   }
-
-
 
   .page-padding-bottom{
     margin-bottom: 300px;
@@ -135,7 +110,7 @@
 
   .fab-label{
     font-size: 8px;
-    width: 80%;
+    max-width: 16ch; // a narrow block under the button: "5/6 Client(s) / playing", "Online: 04.12.26 / 09:47:56"
     text-align: center;
   }
 

@@ -1,11 +1,66 @@
+@use '../../../theme/cards';
+
+// Same colours and neumorphic shadow as the stream and device cards (theme: --beatnik-card-*).
+// Square card (1:1), content centred; ion-card clips anything that still doesn't fit.
+ion-card {
+    --background: var(--beatnik-card-background); // charcoal in both modes, like the stream and device cards
+    --color: var(--beatnik-card-color);
+    box-shadow: var(--beatnik-card-shadow);
+    aspect-ratio: 1 / 1;
+    border-radius: 0; // square corners (the global card rule rounds the top ones)
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+ion-card-header {
+    flex-direction: column; // iOS reverses header content (subtitle above title); keep icon, then name
+    padding: 12px 12px 4px;
+    align-items: center;
+}
+
+.stream-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+ion-card-title {
+    font-size: 1.25rem;
+}
+
+// One line each, so long names never squeeze the square.
+ion-card-title,
+.track,
+.artist {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meta {
+    padding: 0 12px 12px;
+}
+
+.track,
+.artist {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.artist {
+    color: var(--beatnik-card-muted);
+}
+
 .cover-image {
     width: 100%;
     height: 100%;
     object-fit: cover;
     position: absolute;
-    top: 0;
+    inset: 0; // the whole card (without left it started where the centred text starts)
     z-index: 1;
     opacity: 0.2;
+    pointer-events: none;
 }
 
 .cover-container {
@@ -16,9 +71,46 @@
 
 .stream-icon{
     z-index: 3;
-    font-size: 40px;
 }
 
 .hof-bar-logo{
     max-width: 20%;
+}
+ion-card-title {
+    --color: var(--beatnik-card-color);
+}
+
+// Source icon: cream while playing, muted when idle.
+.stream-icon {
+    color: var(--beatnik-card-color);
+
+    &.idle {
+        color: var(--beatnik-card-muted);
+    }
+}
+
+// State line ("▮▮▮ PLAYING" / "• IDLE"): same small uppercase label as the cards' status.
+@include cards.meter;
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--beatnik-card-muted);
+
+    &.playing {
+        color: var(--beatnik-card-color);
+    }
+
+    .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--beatnik-card-muted);
+    }
 }
