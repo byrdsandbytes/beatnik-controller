@@ -1,54 +1,59 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border">
+  <ion-toolbar color="light">
     <ion-title>Streams</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Streams</ion-title>
-    </ion-toolbar>
-  </ion-header>
-
-  <ng-container *ngIf="view$ | async as view; else noState">
-    <section *ngIf="view.playing.length">
-      <ion-list-header class="section-header">
-        <ion-label>Playing <span class="count">{{ view.playing.length }}</span></ion-label>
-      </ion-list-header>
-      <div class="row g-2 stream-grid">
-        <div class="col-12 col-md-6 col-xl-4" *ngFor="let stream of view.playing; trackBy: trackByStream">
-          <app-stream-card [stream]="stream" [groups]="view.groups"></app-stream-card>
-        </div>
+  <div class="container">
+    <ion-header collapse="condense">
+      <div class="header-note">
+        <span *ngIf="view$ | async as view">Playing {{ view.playing.length }}/{{ view.playing.length + view.idle.length }}</span>
       </div>
-    </section>
+      <ion-toolbar class="ion-margin-top">
+        <ion-title size="large">Streams</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
-    <section *ngIf="view.idle.length">
-      <ion-list-header class="section-header">
-        <ion-label>Idle <span class="count">{{ view.idle.length }}</span></ion-label>
-      </ion-list-header>
-      <div class="row g-2 stream-grid">
-        <div class="col-12 col-md-6 col-xl-4" *ngFor="let stream of view.idle; trackBy: trackByStream">
-          <app-stream-card [stream]="stream" [groups]="view.groups"></app-stream-card>
+    <ng-container *ngIf="view$ | async as view; else noState">
+      <section *ngIf="view.playing.length">
+        <ion-list-header class="section-header">
+          <ion-label>Playing <span class="count">{{ view.playing.length }}</span></ion-label>
+        </ion-list-header>
+        <div class="row g-2 stream-grid">
+          <div class="col-12 col-md-6 col-xl-4" *ngFor="let stream of view.playing; trackBy: trackByStream">
+            <app-stream-card [stream]="stream" [groups]="view.groups"></app-stream-card>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <ion-item *ngIf="!view.playing.length && !view.idle.length" lines="none" color="light">
-      <ion-icon slot="start" name="musical-notes-outline" color="medium"></ion-icon>
-      <ion-label class="ion-text-wrap">
-        <h3>No streams</h3>
-        <p>The Snapcast server has no streams configured.</p>
-      </ion-label>
-    </ion-item>
-  </ng-container>
+      <section *ngIf="view.idle.length">
+        <ion-list-header class="section-header">
+          <ion-label>Idle <span class="count">{{ view.idle.length }}</span></ion-label>
+        </ion-list-header>
+        <div class="row g-2 stream-grid">
+          <div class="col-12 col-md-6 col-xl-4" *ngFor="let stream of view.idle; trackBy: trackByStream">
+            <app-stream-card [stream]="stream" [groups]="view.groups"></app-stream-card>
+          </div>
+        </div>
+      </section>
 
-  <ng-template #noState>
-    <ion-item lines="none" color="light">
-      <ion-spinner slot="start" name="dots"></ion-spinner>
-      <ion-label color="medium">Waiting for the Snapcast server…</ion-label>
-    </ion-item>
-  </ng-template>
+      <ion-item *ngIf="!view.playing.length && !view.idle.length" lines="none" color="light">
+        <ion-icon slot="start" name="musical-notes-outline" color="medium"></ion-icon>
+        <ion-label class="ion-text-wrap">
+          <h3>No streams</h3>
+          <p>The Snapcast server has no streams configured.</p>
+        </ion-label>
+      </ion-item>
+    </ng-container>
 
-  <div class="bottom-padding"></div>
+    <ng-template #noState>
+      <ion-item lines="none" color="light">
+        <ion-spinner slot="start" name="dots"></ion-spinner>
+        <ion-label color="medium">Waiting for the Snapcast server…</ion-label>
+      </ion-item>
+    </ng-template>
+
+    <div class="bottom-padding"></div>
+  </div>
 </ion-content>

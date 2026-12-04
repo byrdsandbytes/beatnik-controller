@@ -320,6 +320,40 @@ export class DashboardPage implements OnInit {
     });
   }
 
+  /**
+   * iOS large title "stretch" while pulling down. Ionic only scales large titles on native overscroll and turns
+   * that off when the page has a refresher (the refresher moves the content instead), so follow the refresher's
+   * offset ourselves: same curve as Ionic (1 + distance / 500, max 110%), back to 100% when the content is back.
+   */
+  private titleScaleFrame?: number;
+
+  async scaleTitleWhilePulling(event: Event) {
+    if (this.titleScaleFrame !== undefined) {
+      return; // already following
+    }
+    const content = (event.target as HTMLElement).closest('ion-content');
+    const title = content?.querySelector('ion-title.household-title')?.shadowRoot
+      ?.querySelector<HTMLElement>('.toolbar-title');
+    if (!content || !title) {
+      return;
+    }
+    const scrollEl = await content.getScrollElement();
+
+    const follow = () => {
+      const transform = getComputedStyle(scrollEl).transform;
+      const pulled = transform && transform !== 'none' ? new DOMMatrixReadOnly(transform).m42 : 0;
+      if (pulled > 0) {
+        const scale = Math.min(1.1, 1 + pulled / 500);
+        title.style.transform = `scale3d(${scale}, ${scale}, 1)`;
+        this.titleScaleFrame = requestAnimationFrame(follow);
+      } else {
+        title.style.transform = '';
+        this.titleScaleFrame = undefined;
+      }
+    };
+    this.titleScaleFrame = requestAnimationFrame(follow);
+  }
+
   handleRefresh(event: RefresherCustomEvent) {
     this.refreshSeverState(event);
 

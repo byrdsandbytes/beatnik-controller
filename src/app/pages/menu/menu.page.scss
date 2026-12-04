@@ -1,3 +1,7 @@
+@use '../../../theme/page-header';
+
+@include page-header.tab-page;
+
 .version-label {
   font-size: 12px;
   color: gray;

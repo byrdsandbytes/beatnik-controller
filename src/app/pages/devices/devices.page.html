@@ -1,5 +1,5 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border">
+  <ion-toolbar color="light">
     <ion-title>Devices</ion-title>
     <ion-buttons slot="end" *ngIf="view$ | async as view">
       <ng-container *ngIf="!reorderMode; else reorderButtons">
@@ -14,69 +14,74 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Devices</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  <div class="container">
+    <ion-header collapse="condense">
+      <div class="header-note">
+        <span *ngIf="view$ | async as view">Online {{ view.online.length }}/{{ view.all.length }}</span>
+      </div>
+      <ion-toolbar class="ion-margin-top">
+        <ion-title size="large">Devices</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
-  <ng-container *ngIf="view$ | async as view; else noState">
-    <!-- Reorder: drag rooms into the order used everywhere in the app -->
-    <ng-container *ngIf="reorderMode; else cards">
-      <p class="hint">Drag the rooms into the order you want. It's used on the dashboard, in the player and here.</p>
-      <ion-card color="primary" class="reorder-card">
-        <ion-reorder-group [disabled]="false" (ionReorderEnd)="onReorderEnd($event)">
-          <ion-item *ngFor="let group of reorderGroups; trackBy: trackByIndex; let last = last" color="primary"
-            [lines]="last ? 'none' : 'inset'">
-            <ion-label>
-              <h3>{{ groupName(group) }}</h3>
-              <p>{{ group.clients.length }} {{ group.clients.length === 1 ? 'speaker' : 'speakers' }}</p>
-            </ion-label>
-            <ion-reorder slot="end"></ion-reorder>
-          </ion-item>
-        </ion-reorder-group>
-      </ion-card>
+    <ng-container *ngIf="view$ | async as view; else noState">
+      <!-- Reorder: drag rooms into the order used everywhere in the app -->
+      <ng-container *ngIf="reorderMode; else cards">
+        <p class="hint">Drag the rooms into the order you want. It's used on the dashboard, in the player and here.</p>
+        <ion-card color="primary" class="reorder-card">
+          <ion-reorder-group [disabled]="false" (ionReorderEnd)="onReorderEnd($event)">
+            <ion-item *ngFor="let group of reorderGroups; trackBy: trackByIndex; let last = last" color="primary"
+              [lines]="last ? 'none' : 'inset'">
+              <ion-label>
+                <h3>{{ groupName(group) }}</h3>
+                <p>{{ group.clients.length }} {{ group.clients.length === 1 ? 'speaker' : 'speakers' }}</p>
+              </ion-label>
+              <ion-reorder slot="end"></ion-reorder>
+            </ion-item>
+          </ion-reorder-group>
+        </ion-card>
+      </ng-container>
+
+      <ng-template #cards>
+        <section *ngIf="view.online.length">
+          <ion-list-header class="section-header">
+            <ion-label>Online <span class="count">{{ view.online.length }}</span></ion-label>
+          </ion-list-header>
+          <div class="row g-2 device-grid">
+            <div class="col-12 col-md-6 col-xl-4" *ngFor="let group of view.online; trackBy: trackByIndex">
+              <app-device-card [group]="group" [streams]="view.streams" [speakers]="view.speakers"></app-device-card>
+            </div>
+          </div>
+        </section>
+
+        <section *ngIf="view.offline.length">
+          <ion-list-header class="section-header">
+            <ion-label>Offline <span class="count">{{ view.offline.length }}</span></ion-label>
+          </ion-list-header>
+          <div class="row g-2 device-grid">
+            <div class="col-12 col-md-6 col-xl-4" *ngFor="let group of view.offline; trackBy: trackByIndex">
+              <app-device-card [group]="group" [streams]="view.streams" [speakers]="view.speakers"></app-device-card>
+            </div>
+          </div>
+        </section>
+
+        <ion-item *ngIf="!view.all.length" lines="none" color="light">
+          <ion-icon slot="start" name="volume-high-outline" color="medium"></ion-icon>
+          <ion-label class="ion-text-wrap">
+            <h3>No devices</h3>
+            <p>No speakers have connected to the Snapcast server yet.</p>
+          </ion-label>
+        </ion-item>
+      </ng-template>
     </ng-container>
 
-    <ng-template #cards>
-      <section *ngIf="view.online.length">
-        <ion-list-header class="section-header">
-          <ion-label>Online <span class="count">{{ view.online.length }}</span></ion-label>
-        </ion-list-header>
-        <div class="row g-2 device-grid">
-          <div class="col-12 col-md-6 col-xl-4" *ngFor="let group of view.online; trackBy: trackByIndex">
-            <app-device-card [group]="group" [streams]="view.streams" [speakers]="view.speakers"></app-device-card>
-          </div>
-        </div>
-      </section>
-
-      <section *ngIf="view.offline.length">
-        <ion-list-header class="section-header">
-          <ion-label>Offline <span class="count">{{ view.offline.length }}</span></ion-label>
-        </ion-list-header>
-        <div class="row g-2 device-grid">
-          <div class="col-12 col-md-6 col-xl-4" *ngFor="let group of view.offline; trackBy: trackByIndex">
-            <app-device-card [group]="group" [streams]="view.streams" [speakers]="view.speakers"></app-device-card>
-          </div>
-        </div>
-      </section>
-
-      <ion-item *ngIf="!view.all.length" lines="none" color="light">
-        <ion-icon slot="start" name="volume-high-outline" color="medium"></ion-icon>
-        <ion-label class="ion-text-wrap">
-          <h3>No devices</h3>
-          <p>No speakers have connected to the Snapcast server yet.</p>
-        </ion-label>
+    <ng-template #noState>
+      <ion-item lines="none" color="light">
+        <ion-spinner slot="start" name="dots"></ion-spinner>
+        <ion-label color="medium">Waiting for the Snapcast server…</ion-label>
       </ion-item>
     </ng-template>
-  </ng-container>
 
-  <ng-template #noState>
-    <ion-item lines="none" color="light">
-      <ion-spinner slot="start" name="dots"></ion-spinner>
-      <ion-label color="medium">Waiting for the Snapcast server…</ion-label>
-    </ion-item>
-  </ng-template>
-
-  <div class="bottom-padding"></div>
+    <div class="bottom-padding"></div>
+  </div>
 </ion-content>

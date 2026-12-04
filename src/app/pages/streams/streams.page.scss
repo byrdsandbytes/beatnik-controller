@@ -1,7 +1,9 @@
 // Card list page (shared styles: src/theme/_cards.scss).
 @use '../../../theme/cards';
+@use '../../../theme/page-header';
 
 @include cards.card-list-page('.stream-grid');
+@include page-header.tab-page;
 
 .bottom-padding {
   height: 80px;

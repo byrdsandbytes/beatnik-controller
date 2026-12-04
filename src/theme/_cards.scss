@@ -227,11 +227,6 @@
     padding: 0 16px;
   }
 
-  // Material titles sit at 20px; line them up with the section headers and cards (16px).
-  ion-title.md {
-    padding-inline: 16px;
-  }
-
   // Section headers as small labels, like the cards' status line: the card titles stay the headline.
   .section-header {
     min-height: 0;

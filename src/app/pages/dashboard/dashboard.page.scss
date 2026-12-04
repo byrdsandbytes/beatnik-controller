@@ -1,4 +1,6 @@
+@use '../../../theme/page-header';
 
+@include page-header.tab-page;
 
 .fab-row{
     min-height: 80px;
@@ -51,23 +53,6 @@
         transition: none;
     }
 }
-
-
-.header-note {
-    color: var(--ion-color-medium);
-    text-transform: uppercase;
-    font-weight: 400;
-    font-size: 12px;
-    // position: ;
-    // top: -10px;
-    // left:0;
-    z-index: 1000;
-    margin: 0;
-    margin-left: 18px;
-    margin-bottom: -12px;
-    line-height: 0;
-  }
-
 
 
   // Last section: keep the streams clear of the player sheet (initial breakpoint 25% of the screen)

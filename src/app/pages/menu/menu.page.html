@@ -1,14 +1,16 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
+<ion-header class="ion-no-border">
+  <ion-toolbar color="light">
     <ion-title>Menu</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
   <div class="container">
-
     <ion-header collapse="condense">
-      <ion-toolbar>
+      <div class="header-note">
+        <span>Beatnik v.{{ version }}</span>
+      </div>
+      <ion-toolbar class="ion-margin-top">
         <ion-title size="large">Menu</ion-title>
       </ion-toolbar>
     </ion-header>
