@@ -82,6 +82,23 @@ ion-tab-bar {
     font-display: swap;
   }
   
+  /* Medium: headings (--beatnik-heading-weight) */
+  @font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: normal;
+    font-weight: 500;
+    src: url('assets/fonts/IBMPlexMono-Medium.ttf') format('truetype');
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'IBM Plex Mono';
+    font-style: italic;
+    font-weight: 500;
+    src: url('assets/fonts/IBMPlexMono-MediumItalic.ttf') format('truetype');
+    font-display: swap;
+  }
+
   /* Semi-Bold */
   @font-face {
     font-family: 'IBM Plex Mono';

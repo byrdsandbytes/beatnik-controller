@@ -1,3 +1,5 @@
+@use '../../../theme/cards';
+
 // Same colours and neumorphic shadow as the stream and device cards (theme: --beatnik-card-*).
 // Square card (1:1), content centred; ion-card clips anything that still doesn't fit.
 ion-card {
@@ -84,5 +86,31 @@ ion-card-title {
 
     &.idle {
         color: var(--beatnik-card-muted);
+    }
+}
+
+// State line ("▮▮▮ PLAYING" / "• IDLE"): same small uppercase label as the cards' status.
+@include cards.meter;
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--beatnik-card-muted);
+
+    &.playing {
+        color: var(--beatnik-card-color);
+    }
+
+    .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--beatnik-card-muted);
     }
 }

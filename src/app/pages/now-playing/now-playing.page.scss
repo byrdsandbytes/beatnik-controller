@@ -114,7 +114,7 @@
 .title {
   margin: 0 0 1.6vmin;
   font-size: clamp(1.6rem, 5.4vmin, 4.2rem);
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
   line-height: 1.1;
   letter-spacing: -0.01em;
   display: -webkit-box;

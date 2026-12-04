@@ -4,6 +4,7 @@
 :root {
   --ion-font-family: "IBM Plex Mono", monospace;
   --ion-font-family-base: "IBM Plex Mono", monospace;
+  --beatnik-heading-weight: 500; // IBM Plex Mono Medium: every heading, never bold
 
   //  background
   --ion-background-color: #f5f3e8; /* Light background color */
@@ -171,8 +172,9 @@
 
   ion-title,
   ion-list-header,
-  ion-card-title {
-    font-weight: 600;
+  ion-card-title,
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: var(--beatnik-heading-weight);
   }
 
   ion-card {

@@ -15,7 +15,7 @@
 
   ion-item h3 {
     font-size: 0.9rem;
-    font-weight: 600;
+    font-weight: var(--beatnik-heading-weight);
   }
 
   ion-item p {

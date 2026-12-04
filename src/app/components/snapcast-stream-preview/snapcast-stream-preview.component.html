@@ -1,11 +1,17 @@
 <ng-container *ngIf="stream">
   <ion-card [routerLink]="['/streams', stream.id]" detail="false" [attr.aria-label]="stream.id + ', ' + stream.status">
 
-    <!-- Fits a small square: source icon (cream = playing, muted = idle), name, song, artist. -->
+    <!-- Fits a small square: source icon (cream = playing, muted = idle), name, state, song, artist. -->
     <ion-card-header class="ion-text-center">
       <ion-icon *ngIf="stream.uri.scheme as scheme" [class.idle]="stream.status == 'idle'" class="stream-icon"
         [src]="'/assets/streams/' + scheme + '.svg'" aria-hidden="true"></ion-icon>
       <ion-card-title>{{ stream.id }}</ion-card-title>
+      <!-- State, like the stream and device cards: level meter while playing, dot otherwise. -->
+      <p class="status" [class.playing]="stream.status === 'playing'">
+        <span *ngIf="stream.status === 'playing'; else dot" class="meter" aria-hidden="true"><i></i><i></i><i></i></span>
+        <ng-template #dot><span class="dot" aria-hidden="true"></span></ng-template>
+        {{ stream.status }}
+      </p>
       <div *ngIf="stream.uri.query.name === 'Hof-Bar-Radio'" class="hof-bar-container">
         <img class="hof-bar-logo"
           src="https://hof-bar.ch/media/pages/home/eff04a2d37-1778599198/morph-_transparent_v2.gif"

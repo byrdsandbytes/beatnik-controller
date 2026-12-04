@@ -12,7 +12,7 @@ ion-list-header {
 
   ion-label {
     font-size: 0.9rem;
-    font-weight: 600;
+    font-weight: var(--beatnik-heading-weight);
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
@@ -127,7 +127,7 @@ ion-card ion-note {
 .title {
   margin: 0 0 4px;
   font-size: 1.35rem;
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
   line-height: 1.25;
   color: var(--ion-color-primary-contrast);
 
@@ -172,7 +172,7 @@ ion-item.offline {
 
 ion-item h3 {
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: var(--beatnik-heading-weight);
 }
 
 ion-item p {

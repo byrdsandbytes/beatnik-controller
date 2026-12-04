@@ -137,7 +137,7 @@
   .title {
     margin: 0;
     font-size: 1.6rem;
-    font-weight: 700;
+    font-weight: var(--beatnik-heading-weight);
     line-height: 1.1;
     letter-spacing: -0.03em;
     color: var(--beatnik-card-color);
@@ -241,7 +241,7 @@
     ion-label {
       margin: 0;
       font-size: 0.7rem;
-      font-weight: 600;
+      font-weight: var(--beatnik-heading-weight);
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--ion-color-medium); // on the page, not on a card
