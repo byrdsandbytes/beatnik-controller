@@ -11,10 +11,18 @@
 // the headers, cards and list items bring their own 16px, so title and content start at 16px on a phone.
 
 $inset: 16px;
+$space-above: 24px; // air between the toolbar and the label + large title
+$space-below: 8px; // and between the large title and the content
 
 @mixin tab-page {
   .container {
     padding-inline: 0;
+  }
+
+  // iOS large title block: pushed down a bit, with some room below it.
+  ion-header[collapse='condense'] {
+    padding-top: $space-above;
+    margin-bottom: $space-below;
   }
 
   // Material has no large title: line its toolbar title up with the content instead (default 20px).
