@@ -13,7 +13,7 @@ export type VisualizerMode = VisualizerScene | 'auto';
 
 export const VISUALIZER_MODES: { value: VisualizerMode; label: string }[] = [
   { value: 'lava', label: 'Lava' },
-  { value: 'flower', label: 'Flower' },
+  { value: 'lamp', label: 'Lamp' },
   { value: 'waves', label: 'Waves' },
   { value: 'rails', label: 'Rails' },
   { value: 'auto', label: 'Auto' },
@@ -35,7 +35,7 @@ export function isTrainAnswer(answer: unknown): boolean {
 
 /**
  * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234`.
- * Scenes: Lava, Flower, Waves, Rails (a train ride: drum hits become passing telegraph poles),
+ * Scenes: Lava, Lamp (a lava lamp), Waves, Rails (a train ride: drum hits become passing telegraph poles),
  * or Auto (slow crossfading cycle). The choice is saved in the user preferences.
  *
  * Easter egg: Rails is hidden until unlocked. In fullscreen on the Waves scene, double tap a mustard wave

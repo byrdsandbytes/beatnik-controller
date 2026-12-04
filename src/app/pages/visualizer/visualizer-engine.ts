@@ -15,8 +15,8 @@ import { RailsScene } from './rails-scene';
  * so quiet music stays calmer than loud music and silence stays still).
  */
 
-export type VisualizerScene = 'lava' | 'flower' | 'waves' | 'rails';
-export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'flower', 'waves', 'rails'];
+export type VisualizerScene = 'lava' | 'lamp' | 'waves' | 'rails';
+export const VISUALIZER_SCENES: VisualizerScene[] = ['lava', 'lamp', 'waves', 'rails'];
 
 /** Beatnik / hippie poster palette (on charcoal). Same colours as the theme: --ion-color-mustard, -orange, -rust, -olive, -teal, -light. */
 export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
@@ -25,6 +25,23 @@ const BACKGROUND = '#1d1d1e';
 export const MUSTARD = BEATNIK_PALETTE[0];
 const WAVE_BANDS = 7;
 const CREAM = '245, 243, 232';
+
+/**
+ * Wax blobs of the lava lamp. Each one rises and sinks on its own slow cycle (`speed`, `phase`),
+ * at a horizontal offset (`x`, share of half the screen width) and with a size (`r`, share of the
+ * shorter screen side). Even blobs follow the left channel, odd ones the right.
+ */
+const LAMP_BLOBS = [
+  { speed: 0.9, phase: 0.0, x: -0.6, r: 0.105 },
+  { speed: 0.7, phase: 2.1, x: 0.55, r: 0.09 },
+  { speed: 1.15, phase: 4.0, x: 0.05, r: 0.07 },
+  { speed: 0.55, phase: 1.2, x: -0.2, r: 0.115 },
+  { speed: 1.3, phase: 5.2, x: 0.3, r: 0.065 },
+  { speed: 0.8, phase: 3.3, x: -0.75, r: 0.07 },
+  { speed: 0.6, phase: 0.7, x: 0.8, r: 0.085 },
+];
+/** The wax field has one column per this many CSS pixels (low resolution, drawn scaled up and smooth). */
+const LAMP_FIELD_CELL = 6;
 
 /** One level update in dBFS (as CamillaDSP reports it). */
 export interface LevelSample {
@@ -139,6 +156,8 @@ export class VisualizerEngine {
   private width = 0;
   private height = 0;
   private pixelRatio = 1;
+  /** Lava lamp wax: a small offscreen canvas holding the metaball field, reused every frame. */
+  private wax: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; image: ImageData } | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -211,7 +230,7 @@ export class VisualizerEngine {
 
     // Background: soft motion blur; during a scene change the old picture fades out slowly.
     // (Rails paints the whole screen itself, so it only needs this while crossfading.)
-    const trail = { lava: 0.22, flower: 0.18, waves: 0.35, rails: 1 }[this.currentScene];
+    const trail = { lava: 0.22, lamp: 0.3, waves: 0.35, rails: 1 }[this.currentScene];
     ctx.globalCompositeOperation = 'source-over';
     if (fadeIn < 1 || this.currentScene !== 'rails') {
       ctx.globalAlpha = fadeIn < 1 ? Math.min(trail, 0.05) : trail;
@@ -221,7 +240,7 @@ export class VisualizerEngine {
 
     ctx.globalAlpha = fadeIn;
     switch (this.currentScene) {
-      case 'flower': this.drawFlower(); break;
+      case 'lamp': this.drawLamp(); break;
       case 'waves': this.drawWaves(); break;
       case 'rails': {
         const input = { level: this.level, left: this.energy.left, right: this.energy.right, time: this.time, calm: this.calm };
@@ -232,8 +251,8 @@ export class VisualizerEngine {
       default: this.drawLava();
     }
     ctx.globalAlpha = 1;
-    if (this.currentScene !== 'rails') {
-      this.drawRipples(now); // Rails shows the beats as passing telegraph poles instead
+    if (this.currentScene !== 'rails' && this.currentScene !== 'lamp') {
+      this.drawRipples(now); // Rails shows the beats as passing telegraph poles, the lamp its swelling wax
     }
     this.drawFinish();
     ctx.restore();
@@ -309,58 +328,94 @@ export class VisualizerEngine {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  /** Flower power: two rings of flat petals with cream outlines, turning slowly, opening with the volume. */
-  private drawFlower(): void {
-    const { ctx } = this;
-    const R = this.radius;
-    const t = this.time;
-    const level = this.level;
-    ctx.save();
-    ctx.translate(this.width / 2, this.height / 2);
-
-    // Faint sunburst behind the flower
-    const rays = 24;
-    for (let i = 0; i < rays; i++) {
-      ctx.save();
-      ctx.rotate(t * 0.05 + (i / rays) * Math.PI * 2);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(-R * 0.06, -R * 1.6);
-      ctx.lineTo(R * 0.06, -R * 1.6);
-      ctx.closePath();
-      ctx.fillStyle = hexAlpha(this.color(i % 2 ? 0 : 1), 0.05);
-      ctx.fill();
-      ctx.restore();
+  /**
+   * Lava lamp, seen from inside: just the wax on the charcoal, rising, sinking, stretching and merging,
+   * with a pool on the bottom. The music heats it: the wax moves faster and swells a little.
+   */
+  private drawLamp(): void {
+    const field = this.renderWax(this.width, this.height);
+    if (field) {
+      this.ctx.imageSmoothingEnabled = true;
+      this.ctx.drawImage(field, 0, 0, this.width, this.height);
     }
+  }
 
-    const rings = [
-      { count: 10, length: 0.52, width: 0.13, energy: this.energy.left, dir: 1, color: 1 },
-      { count: 8, length: 0.34, width: 0.12, energy: this.energy.right, dir: -1, color: 0 },
-    ];
-    for (const ring of rings) {
-      for (let i = 0; i < ring.count; i++) {
-        const length = R * (ring.length * (0.6 + ring.energy * 0.75));
-        ctx.save();
-        ctx.rotate(t * 0.12 * ring.dir + (i / ring.count) * Math.PI * 2);
-        ctx.beginPath();
-        ctx.ellipse(0, -length / 2, R * ring.width * (0.9 + level * 0.2), length / 2, 0, 0, Math.PI * 2);
-        ctx.fillStyle = this.color(ring.color + (i % 2 ? 2 : 0));
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = `rgba(${CREAM}, 0.85)`;
-        ctx.stroke();
-        ctx.restore();
+  /**
+   * The wax as a metaball field on a small offscreen canvas (scaled up to the screen):
+   * blobs plus a pool on the bottom; where the field passes the threshold there is wax, hotter towards the middle.
+   */
+  private renderWax(width: number, height: number): HTMLCanvasElement | null {
+    const columns = Math.min(220, Math.max(64, Math.round(width / LAMP_FIELD_CELL)));
+    const rows = Math.max(8, Math.round(columns * height / width));
+    if (!this.wax || this.wax.canvas.width !== columns || this.wax.canvas.height !== rows) {
+      const canvas = document.createElement('canvas');
+      canvas.width = columns;
+      canvas.height = rows;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        return null;
+      }
+      this.wax = { canvas, ctx, image: ctx.createImageData(columns, rows) };
+    }
+    const scale = columns / width; // CSS px → field px
+    const unit = Math.min(width, height); // blob sizes follow the shorter side (portrait and landscape alike)
+    const t = this.time;
+    const blobs = LAMP_BLOBS.map((blob, i) => {
+      const energy = i % 2 ? this.energy.right : this.energy.left;
+      // Rise and sink: s goes 0.08 (top) … 0.92 (bottom); stretched while moving fast
+      const s = 0.5 + 0.42 * Math.cos(t * blob.speed + blob.phase);
+      const speed = Math.abs(Math.sin(t * blob.speed + blob.phase));
+      // Influence radius: twice the blob's own radius (the wax surface sits about halfway)
+      const reach = 2 * unit * blob.r * (0.9 + energy * 0.25) * scale;
+      return {
+        x: width * (0.5 + blob.x * 0.45) * scale,
+        y: s * height * scale,
+        reach2: reach * reach,
+        stretch: 1 + speed * 0.6,
+      };
+    });
+    // The pool of wax lying on the bottom (where sinking blobs melt in)
+    const pool = { y: rows * 1.02, reachX: columns * 0.7, reachY: unit * 0.1 * scale };
+
+    const { image } = this.wax;
+    const data = image.data;
+    const [br, bg, bb] = hexRgb(BACKGROUND);
+    const [wr, wg, wb] = hexRgb(this.color(1)); // orange wax
+    const [hr, hg, hb] = hexRgb(MUSTARD); // hot middle
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < columns; x++) {
+        // Compact metaballs: each blob adds (1 - d²/reach²)², zero beyond its reach, so separate blobs stay
+        // separate and only merge when they come close
+        let f = 0;
+        for (const b of blobs) {
+          const dx = x - b.x;
+          const dy = (y - b.y) / b.stretch;
+          const q = 1 - (dx * dx + dy * dy) / b.reach2;
+          if (q > 0) {
+            f += q * q;
+          }
+        }
+        const px = (x - columns / 2) / pool.reachX;
+        const py = (y - pool.y) / pool.reachY;
+        const q = 1 - (px * px + py * py);
+        if (q > 0) {
+          f += q * q;
+        }
+        const i = (y * columns + x) * 4;
+        const wax = Math.min(1, Math.max(0, (f - 0.17) / 0.12)); // the wax surface: a clean, slightly soft edge
+        const heat = Math.min(1, Math.max(0, (f - 0.35) / 0.6)); // brighter (hotter) towards the middle
+        const r = wr + (hr - wr) * heat;
+        const g = wg + (hg - wg) * heat;
+        const bl = wb + (hb - wb) * heat;
+        // Opaque: wax over the charcoal (the trail of the frame below stays as soft motion blur)
+        data[i] = br + (r - br) * wax;
+        data[i + 1] = bg + (g - bg) * wax;
+        data[i + 2] = bb + (bl - bb) * wax;
+        data[i + 3] = 255;
       }
     }
-    // Centre
-    ctx.beginPath();
-    ctx.arc(0, 0, R * (0.1 + level * 0.04), 0, Math.PI * 2);
-    ctx.fillStyle = this.color(4);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = `rgba(${CREAM}, 0.9)`;
-    ctx.stroke();
-    ctx.restore();
+    this.wax.ctx.putImageData(image, 0, 0);
+    return this.wax.canvas;
   }
 
   /** Groovy 70s stripes: layered waves flowing across, their swing following the music. */
@@ -471,6 +526,12 @@ export class VisualizerEngine {
     tileCtx.putImageData(image, 0, 0);
     return this.ctx.createPattern(tile, 'repeat');
   }
+}
+
+/** '#rrggbb' → [r, g, b]. */
+function hexRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 /** '#rrggbb' + alpha → rgba(). */

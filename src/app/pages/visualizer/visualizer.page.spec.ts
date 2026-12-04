@@ -87,11 +87,11 @@ describe('VisualizerPage', () => {
   });
 
   it('switches scenes, saves the choice, and cycles in auto', async () => {
-    page.setMode('flower');
-    expect(page.scene()).toBe('flower');
-    expect(page.engine!.scene).toBe('flower');
+    page.setMode('lamp');
+    expect(page.scene()).toBe('lamp');
+    expect(page.engine!.scene).toBe('lamp');
     await new Promise(resolve => setTimeout(resolve));
-    expect((await Preferences.get({ key: UserPreference.VISUALIZER_MODE })).value).toBe('flower');
+    expect((await Preferences.get({ key: UserPreference.VISUALIZER_MODE })).value).toBe('lamp');
 
     page.setMode('auto');
     page.nextScene();
