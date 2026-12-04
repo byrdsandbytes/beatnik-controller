@@ -1,33 +1,42 @@
 <!-- <ion-toolbar class="ion-no-padding ion-no-margin" color="light"> -->
 <ion-segment color="primary" [value]="segment" (ionChange)="onSegmentChange($any($event))" [scrollable]="true">
-  <ion-segment-button value="camilla-dsp">
-    <ion-label>Camilla DSP</ion-label>
-  </ion-segment-button>
+  <ng-container *ngIf="isEsp32; else beatnikSegments">
+    <ion-segment-button value="esp32-dsp">
+      <ion-label>DSP</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="details">
+      <ion-label>Info</ion-label>
+    </ion-segment-button>
+  </ng-container>
+  <ng-template #beatnikSegments>
+    <ion-segment-button value="camilla-dsp">
+      <ion-label>Camilla DSP</ion-label>
+    </ion-segment-button>
 
-  <ion-segment-button value="soundcard">
-    <ion-label>
-      Soundcard</ion-label>
-  </ion-segment-button>
+    <ion-segment-button value="soundcard">
+      <ion-label>
+        Soundcard</ion-label>
+    </ion-segment-button>
 
+    <ion-segment-button value="details">
+      <ion-label>Info</ion-label>
+    </ion-segment-button>
 
-  <ion-segment-button value="details">
-    <ion-label>Info</ion-label>
-  </ion-segment-button>
+    <ion-segment-button value="settings">
+      <ion-label>Settings</ion-label>
+    </ion-segment-button>
 
-  <ion-segment-button value="settings">
-    <ion-label>Settings</ion-label>
-  </ion-segment-button>
-
-  <ion-segment-button value="update">
-    <ion-label>Update</ion-label>
-  </ion-segment-button>
+    <ion-segment-button value="update">
+      <ion-label>Update</ion-label>
+    </ion-segment-button>
+  </ng-template>
 </ion-segment>
 <!-- </ion-toolbar> -->
 
 <div class="segment-content">
 
 <!-- Always mounted (just hidden) so the system info is already loaded when the Info tab is opened -->
-<div class="container" [hidden]="segment !== 'details'" *ngIf="deviceHost">
+<div class="container" [hidden]="segment !== 'details'" *ngIf="deviceHost && !isEsp32">
   <app-hardware-info [host]="deviceHost"></app-hardware-info>
 </div>
 
@@ -40,6 +49,14 @@
         <div class="col-6 col-lg-3" *ngIf="client.host.arch">
           <h2>{{client.host.arch}}</h2>
           <p class="small-note">Architecture</p>
+        </div>
+        <div class="col-6 col-lg-3" *ngIf="client.host.os">
+          <h2>{{client.host.os}}</h2>
+          <p class="small-note">OS</p>
+        </div>
+        <div class="col-6 col-lg-3" *ngIf="client.snapclient?.version">
+          <h2>{{client.snapclient.version}}</h2>
+          <p class="small-note">{{ client.snapclient.name || 'Snapclient' }}</p>
         </div>
         <div class="col-6 col-lg-3">
           <h2>{{ client.config.volume.percent || 'N/A' }}%</h2>
@@ -229,6 +246,18 @@
 </ng-container>
 <ng-container *ngIf="segment === 'update'">
   <app-beatnik-device-update *ngIf="deviceHost" [host]="deviceHost" [lockHost]="true"></app-beatnik-device-update>
+</ng-container>
+<ng-container *ngIf="segment === 'esp32-dsp'">
+  <app-esp32-dsp *ngIf="deviceHost; else noEsp32Host" [host]="deviceHost" [lockHost]="true"></app-esp32-dsp>
+  <ng-template #noEsp32Host>
+    <ion-item lines="none" color="light">
+      <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>
+      <ion-label class="ion-text-wrap">
+        <h3>No address for this ESP32</h3>
+        <p>Snapcast reported no usable network address for this device.</p>
+      </ion-label>
+    </ion-item>
+  </ng-template>
 </ng-container>
 <ng-container *ngIf="segment === 'camilla-dsp'">
   <app-camilla-dsp *ngIf="camillaDspUrl; else noCamillaUrl" [url]="camillaDspUrl"></app-camilla-dsp>

@@ -1,0 +1,14 @@
+<span class="value" [class.changed]="shown() !== defaultValue()">{{ display() }}</span>
+<div class="fader" role="slider" tabindex="0" [class.disabled]="disabled()"
+  [attr.aria-label]="label() + ' gain'" [attr.aria-valuemin]="min()" [attr.aria-valuemax]="max()"
+  [attr.aria-valuenow]="shown()" [attr.aria-valuetext]="display() + ' ' + unit()" [attr.aria-disabled]="disabled()"
+  (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)" (pointercancel)="onPointerUp($event)"
+  (keydown)="onKeydown($event)" (dblclick)="reset()">
+  <div class="track">
+    <div class="zero" [style.bottom.%]="zeroPercent()"></div>
+    <div class="fill" [style.bottom.%]="fillBottom()" [style.height.%]="fillHeight()"></div>
+    <div class="knob" [style.bottom.%]="percent()"></div>
+  </div>
+</div>
+<span class="label">{{ label() }}</span>
