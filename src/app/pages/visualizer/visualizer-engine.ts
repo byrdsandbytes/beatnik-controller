@@ -1,6 +1,6 @@
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
 import { RailsScene } from './rails-scene';
-import { SynthScene } from './synth-scene';
+import { SynthScene, SynthTrack } from './synth-scene';
 
 /**
  * Calm, level-driven visuals in the Beatnik style: a 60s/70s poster palette on the app's charcoal,
@@ -28,6 +28,8 @@ const BACKGROUND = '#1d1d1e';
 export const MUSTARD = BEATNIK_PALETTE[0];
 const WAVE_BANDS = 7;
 const CREAM = '245, 243, 232';
+/** The app's font, for the song caption. */
+const CAPTION_FONT = '"IBM Plex Mono", monospace';
 
 /**
  * Wax blobs of the lava lamp. Each one rises and sinks on its own slow cycle (`speed`, `phase`),
@@ -138,6 +140,7 @@ export class VisualizerEngine {
   readonly energy = { left: 0, right: 0 };
 
   private currentScene: VisualizerScene = 'lava';
+  private previousScene: VisualizerScene = 'lava';
   private sceneChangedAt = -Infinity;
   private readonly ctx: CanvasRenderingContext2D;
   private grain: CanvasPattern | null = null;
@@ -155,6 +158,11 @@ export class VisualizerEngine {
   readonly rails = new RailsScene();
   /** The 80s synthwave scene (grid floor, neon horizon). */
   readonly synth = new SynthScene();
+  /** The song playing in the room (null: none). Synth shows it poster style, the other scenes as a caption. */
+  private track: SynthTrack | null = null;
+  /** The caption, rendered once per song and size. */
+  private caption: HTMLCanvasElement | null = null;
+  private captionFor = '';
   private ripples: Ripple[] = [];
   private time = 0;
   private lastFrame = 0;
@@ -176,10 +184,17 @@ export class VisualizerEngine {
   /** Changing the scene crossfades from the old one. */
   set scene(scene: VisualizerScene) {
     if (scene !== this.currentScene) {
+      this.previousScene = this.currentScene;
       this.currentScene = scene;
       this.sceneChangedAt = this.lastFrame || 0;
     }
   }
+  /** The song playing in the room (null: none). */
+  setTrack(track: SynthTrack | null): void {
+    this.track = track?.title ? track : null;
+    this.synth.setTrack(this.track);
+  }
+
 
   /** Size in CSS pixels. The internal resolution is capped so iPads stay smooth. */
   resize(cssWidth: number, cssHeight: number, devicePixelRatio = 1): void {
@@ -266,6 +281,11 @@ export class VisualizerEngine {
       this.drawRipples(now); // Rails shows beats as passing poles, Synth as a horizon flash, the lamp as swelling wax
     }
     this.drawFinish();
+    // The song caption on every scene but Synth (which shows it big); fades along with a change to / from Synth
+    const captionAlpha = this.currentScene === 'synth' ? 1 - fadeIn : this.previousScene === 'synth' ? fadeIn : 1;
+    if (captionAlpha > 0) {
+      this.drawCaption(captionAlpha);
+    }
     ctx.restore();
   }
 
@@ -485,6 +505,80 @@ export class VisualizerEngine {
       ctx.strokeStyle = `rgba(${CREAM}, ${(1 - age) * 0.22 * ripple.power})`;
       ctx.stroke();
     }
+  }
+
+  /** The song as a quiet caption, bottom left: artist (small capitals), title (Medium), album (muted). */
+  private drawCaption(alpha: number): void {
+    const caption = this.renderCaption();
+    if (caption) {
+      this.ctx.globalAlpha = alpha;
+      this.ctx.drawImage(caption, 0, 0, this.width, this.height);
+      this.ctx.globalAlpha = 1;
+    }
+  }
+
+  private renderCaption(): HTMLCanvasElement | null {
+    const track = this.track;
+    const w = this.width;
+    const h = this.height;
+    if (!track || !w || !h) {
+      return null;
+    }
+    // Re-render once the app font has loaded (the first frames may still use the fallback)
+    const fontReady = typeof document !== 'undefined' && document.fonts?.check?.(`500 16px ${CAPTION_FONT}`) ? 1 : 0;
+    const key = `${Math.round(w)}x${Math.round(h)}|${fontReady}|${track.artist}|${track.title}|${track.album}`;
+    if (this.caption && this.captionFor === key) {
+      return this.caption;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = this.canvas.width;
+    canvas.height = this.canvas.height;
+    const c = canvas.getContext('2d');
+    if (!c) {
+      return null;
+    }
+    c.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    const inset = Math.min(w, h) * 0.02 + 8;
+    const left = inset + 8;
+    const maxWidth = w * 0.7;
+    // Above the scene picker (bottom centre, 48px + inset) so they never collide
+    let y = h - inset - 72;
+    const titleSize = Math.round(Math.min(32, Math.max(18, Math.min(w, h) * 0.045)));
+    const smallSize = Math.round(titleSize * 0.45 + 4);
+    // A soft dark band along the bottom, so the caption reads on light scenes too (the cream wave)
+    const captionTop = y - titleSize * 2.6 - smallSize;
+    const scrim = c.createLinearGradient(0, captionTop - titleSize, 0, h);
+    scrim.addColorStop(0, 'rgba(20, 20, 21, 0)');
+    scrim.addColorStop(0.45, 'rgba(20, 20, 21, 0.5)');
+    scrim.addColorStop(1, 'rgba(20, 20, 21, 0.65)');
+    c.fillStyle = scrim;
+    c.fillRect(0, captionTop - titleSize, w, h - captionTop + titleSize);
+    c.textBaseline = 'alphabetic';
+    c.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    c.shadowBlur = 10;
+    const line = (text: string, font: string, colour: string) => {
+      c.font = font;
+      let fitted = text;
+      while (fitted.length > 1 && c.measureText(fitted).width > maxWidth) {
+        fitted = fitted.slice(0, -2) + '…';
+      }
+      c.fillStyle = colour;
+      c.fillText(fitted, left, y);
+    };
+    if (track.album) {
+      line(track.album, `400 ${smallSize}px ${CAPTION_FONT}`, `rgba(${CREAM}, 0.55)`);
+      y -= titleSize * 1.15;
+    }
+    line(track.title, `500 ${titleSize}px ${CAPTION_FONT}`, `rgba(${CREAM}, 0.95)`);
+    if (track.artist) {
+      y -= titleSize * 1.05;
+      c.letterSpacing = '0.08em'; // ignored where unsupported
+      line(track.artist.toUpperCase(), `500 ${smallSize}px ${CAPTION_FONT}`, `rgba(${CREAM}, 0.7)`);
+      c.letterSpacing = '0px';
+    }
+    this.caption = canvas;
+    this.captionFor = key;
+    return canvas;
   }
 
   /** Vignette and film grain for a printed-poster feel (cached overlay). */

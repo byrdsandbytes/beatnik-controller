@@ -39,7 +39,7 @@ export function isTrainAnswer(answer: unknown): boolean {
 
 /**
  * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234&group=<id>`.
- * With a Snapcast group the Synth scene also shows the song playing in that room (artist, title, album).
+ * With a Snapcast group the song playing in that room is shown too: as a caption, and poster style on Synth.
  * Scenes: Lava, Lamp (a lava lamp), Waves, Synth (80s synthwave), Rails (a train ride: drum hits become passing telegraph poles),
  * or Auto (slow crossfading cycle). The choice is saved in the user preferences.
  *
@@ -139,7 +139,7 @@ export class VisualizerPage implements OnDestroy {
         return meta?.title ? { artist: artistText(stream!), title: meta.title, album: meta.album ?? '' } : null;
       }),
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-    ).subscribe(track => this.engine?.synth.setTrack(track)));
+    ).subscribe(track => this.engine?.setTrack(track)));
   }
 
   // --- animation ---
