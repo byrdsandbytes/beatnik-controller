@@ -1,18 +1,19 @@
 .card {
   box-shadow: none;
   border-radius: 0;
+  margin-inline: 16px; // iOS card margin in both modes (Material uses 10px): the card edge matches the header
   margin-top: 16px;
   .cover {
     // background-image: url('/assets/mock/2-freewheelin-bob-dylan.webp');
     // background-size: 80%, 80%;
     // background-position: top right;
     // background-repeat: no-repeat;
-    width: 90%;
+    width: 100%; // full card width, so the cover starts on the section header's edge
     border-radius: 0px;
     box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.1);
     position: absolute;
     top: 0;
-    right: 5%;
+    left: 0;
     z-index: 1;
     opacity: 0.7;
     // background-color: var(--ion-color-dark);
@@ -20,7 +21,7 @@
 
   .img-container {
     position: relative;
-    margin-top: 40%;
+    margin-top: 50%; // the cover is full width (10% taller than before): keep the speaker overhanging its bottom edge
     margin-left: 15%;
     width: 70%;
     height: 70%;
