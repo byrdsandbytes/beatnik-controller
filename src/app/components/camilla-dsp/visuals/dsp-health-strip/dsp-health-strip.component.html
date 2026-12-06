@@ -2,6 +2,9 @@
   <span class="item" [class.bad]="(h.clippedSamples ?? 0) > 0">
     <i class="lamp" [class.on]="(h.clippedSamples ?? 0) > 0"></i>
     <span class="label">Clip</span><span class="value">{{ h.clippedSamples ?? '–' }}</span>
+    @if ((h.clippedSamples ?? 0) > 0) {
+      <button type="button" class="reset" (click)="resetClipped.emit()" aria-label="Reset the clipped samples counter">Reset</button>
+    }
   </span>
   <span class="item" [class.warn]="(h.processingLoad ?? 0) > 80" [class.bad]="(h.processingLoad ?? 0) > 95">
     <i class="lamp" [class.on]="(h.processingLoad ?? 0) > 95" [class.amber]="(h.processingLoad ?? 0) > 80 && (h.processingLoad ?? 0) <= 95"></i>
@@ -26,7 +29,7 @@
         <h4>DSP health</h4>
         <dl>
           <dt>Clip</dt>
-          <dd>Samples that exceeded 0 dBFS and were clipped. Should stay at 0; anything higher means audible distortion, so lower the master volume or the filter gain.</dd>
+          <dd>Samples that exceeded 0 dBFS and were clipped. Should stay at 0; anything higher means audible distortion, so lower the master volume or the filter gain. Reset sets the counter back to 0.</dd>
           <dt>CPU</dt>
           <dd>Processing load of the DSP. Above 80% there is little reserve left; above 95% dropouts are likely.</dd>
           <dt>Buffer</dt>
