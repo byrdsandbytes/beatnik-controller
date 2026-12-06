@@ -145,18 +145,47 @@ ion-alert .alert-button {
   -webkit-tap-highlight-color: transparent !important;
 }
 
-// Dark mode: alerts take their button / radio / checkbox / focus colour from "primary", which is our
-// charcoal and disappears on the dark alert. Inside alerts, primary becomes cream.
-@media (prefers-color-scheme: dark) {
-  // (Not var(--ion-color-light): the dark theme turns "light" into charcoal as well.)
-  ion-alert {
-    --ion-color-primary: var(--beatnik-cream);
-    --ion-color-primary-rgb: var(--beatnik-cream-rgb);
-    --ion-color-primary-contrast: var(--beatnik-charcoal);
-    --ion-color-primary-contrast-rgb: var(--beatnik-charcoal-rgb);
-    --ion-color-primary-shade: var(--beatnik-cream-shade);
-    --ion-color-primary-tint: var(--beatnik-cream-tint);
+// Alerts and popovers: always dark (charcoal with cream text), also in light mode, like the action sheets.
+// They get the dark theme's variables locally: background, text, the grey steps (Ionic mixes those from
+// background towards text) and "primary", which is our charcoal and would disappear on charcoal, so it
+// becomes cream (buttons, radios, checkboxes, focus).
+// (Not var(--ion-color-light): the dark theme turns "light" into charcoal as well.)
+$overlay-background: #1d1d1e; // --beatnik-charcoal
+$overlay-text: #ffffff;
+
+ion-alert,
+ion-popover {
+  color-scheme: dark;
+  --ion-background-color: #{$overlay-background};
+  --ion-background-color-rgb: var(--beatnik-charcoal-rgb);
+  --ion-overlay-background-color: #{$overlay-background};
+  --ion-text-color: #{$overlay-text};
+  --ion-text-color-rgb: 255, 255, 255;
+  --ion-item-background: transparent;
+  --ion-border-color: #{mix($overlay-text, $overlay-background, 15%)};
+  --ion-placeholder-color: #{mix($overlay-text, $overlay-background, 50%)};
+  @for $i from 1 through 19 {
+    --ion-color-step-#{$i * 50}: #{mix($overlay-text, $overlay-background, $i * 5%)};
   }
+
+  --ion-color-primary: var(--beatnik-cream);
+  --ion-color-primary-rgb: var(--beatnik-cream-rgb);
+  --ion-color-primary-contrast: var(--beatnik-charcoal);
+  --ion-color-primary-contrast-rgb: var(--beatnik-charcoal-rgb);
+  --ion-color-primary-shade: var(--beatnik-cream-shade);
+  --ion-color-primary-tint: var(--beatnik-cream-tint);
+
+  // "medium" (muted text) as in the dark theme
+  --ion-color-medium: #989aa2;
+  --ion-color-medium-rgb: 152, 154, 162;
+
+  color: var(--ion-text-color);
+}
+
+// Popover content (ion-content inside the popover) brings its own background: keep it charcoal.
+ion-popover ion-content {
+  --background: #{$overlay-background};
+  --color: #{$overlay-text};
 }
 
 // Action sheets: always dark (primary), also in light mode, to match the dark player toolbar.
