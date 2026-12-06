@@ -43,6 +43,9 @@ export class DemoCamillaBackend {
           this.clipped++;
         }
         return ok(this.clipped);
+      case 'ResetClippedSamples':
+        this.clipped = 0;
+        return ok(null);
       case 'GetBufferLevel':
         return ok(960 + Math.round(Math.random() * 60));
       case 'GetProcessingLoad':

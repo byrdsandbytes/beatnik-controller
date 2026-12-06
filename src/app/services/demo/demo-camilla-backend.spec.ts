@@ -22,6 +22,16 @@ describe('DemoCamillaBackend', () => {
     expect(saved.filters.Low_EQ.parameters.gain).toBe(5);
   });
 
+  it('resets the clipped samples counter', () => {
+    spyOn(Math, 'random').and.returnValue(0); // every poll counts a clipped sample
+    backend.reply('GetClippedSamples', null);
+    expect(backend.reply('GetClippedSamples', null)['GetClippedSamples'].value).toBe(2);
+
+    expect(backend.reply('ResetClippedSamples', null)).toEqual({ ResetClippedSamples: { result: 'Ok', value: null } });
+    (Math.random as jasmine.Spy).and.returnValue(0.5);
+    expect(backend.reply('GetClippedSamples', null)['GetClippedSamples'].value).toBe(0);
+  });
+
   it('produces stereo signal levels in dBFS', () => {
     const levels = backend.levels();
     for (const key of ['playback_rms', 'playback_peak', 'capture_rms', 'capture_peak'] as const) {

@@ -84,7 +84,7 @@
             <app-radial-gauges *ngIf="meterStyle === 'rings'" [levels]="levels" [volume]="currentVolume"
                 [sampleRate]="health.sampleRate"></app-radial-gauges>
             <app-driver-map *ngIf="meterStyle === 'drivers'" [levels]="levels"></app-driver-map>
-            <app-dsp-health-strip [health]="health"></app-dsp-health-strip>
+            <app-dsp-health-strip [health]="health" (resetClipped)="resetClippedSamples()"></app-dsp-health-strip>
         </div>
     </div>
     <div class="col col-12 col-lg-6">

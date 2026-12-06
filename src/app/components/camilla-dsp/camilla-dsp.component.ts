@@ -445,6 +445,13 @@ export class CamillaDspComponent implements OnInit, OnChanges, OnDestroy {
         this.camillaService.sendCommand('SetVolume', volume);
     }
 
+    /** Sets CamillaDSP's clipped samples counter back to 0 (shown at once, confirmed by the next poll). */
+    resetClippedSamples(): void {
+        this.camillaService.sendCommand('ResetClippedSamples');
+        this.health = { ...this.health, clippedSamples: 0 };
+        this.camillaService.sendCommand('GetClippedSamples', null, true);
+    }
+
     private startHealthPolling(): void {
         this.stopHealthPolling();
         this.pollHealth();
