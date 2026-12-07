@@ -1,0 +1,130 @@
+@if (eq.schema()) {
+<div class="row g-0">
+  @for (group of eq.visibleGroups(); track group.name) {
+  <div class="col col-12 console-col" [class.col-lg-6]="group.layout !== 'eq-bands'">
+    <ion-list-header color="primary" [class.collapsible]="group.collapsible" (click)="toggle(group)">
+      <ion-label>{{ group.name }}</ion-label>
+      @if (group.layout === 'eq-bands') {
+        <ion-button class="console-button" fill="clear" size="small" [disabled]="isFlat(group)"
+          (click)="flatten(group); $event.stopPropagation()">Flatten</ion-button>
+      }
+      @if (group.collapsible) {
+        <ion-icon class="chevron" [name]="isCollapsed(group) ? 'chevron-forward' : 'chevron-down'"></ion-icon>
+      }
+    </ion-list-header>
+
+    <!-- Lines / Rotary, like CamillaDSP's "Master" section -->
+    @if (hasRangeControls(group)) {
+      <ion-toolbar class="console-toolbar" color="primary">
+        <ion-segment slot="start" class="console-segment" [value]="controls.style()"
+          (ionChange)="controls.setStyle($event.detail.value)">
+          <ion-segment-button value="lines">
+            <ion-label>Lines</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="rotary">
+            <ion-label>Rotary</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      </ion-toolbar>
+    }
+
+    @if (!isCollapsed(group)) {
+      <ion-card color="primary" class="ion-no-margin">
+        @if (group.description) {
+          <ion-card-header>
+            <ion-card-subtitle>{{ group.description }}</ion-card-subtitle>
+          </ion-card-header>
+        }
+
+        @if (group.layout === 'eq-bands') {
+          <!-- Graphic EQ: one vertical fader per band -->
+          <div class="bands" role="group" [attr.aria-label]="group.name">
+            @for (param of group.parameters; track param.key) {
+              <app-band-fader class="band" [label]="shortLabel(param)" [unit]="param.unit ?? 'dB'"
+                [min]="param.min ?? -15" [max]="param.max ?? 15" [step]="param.step ?? 1"
+                [defaultValue]="param.default" [value]="value(param)"
+                [disabled]="!!param.readonly || isUnavailable(param)"
+                (preview)="eq.previewValue(param, $event)" (commit)="eq.commitValue(param, $event)"></app-band-fader>
+            }
+          </div>
+        } @else if (controls.style() === 'rotary' && hasRangeControls(group)) {
+          <div class="row g-2 ion-padding">
+            @for (param of group.parameters; track param.key) {
+              @if (param.type === 'range') {
+                <div class="col-6">
+                  <app-rotary-knob [label]="param.name" [unit]="param.unit ?? ''" [min]="param.min ?? 0"
+                    [max]="param.max ?? 100" [step]="param.step ?? 1" digits="1.0-0" [ngModel]="value(param)"
+                    [disabled]="!!param.readonly || isUnavailable(param)"
+                    (ngModelChange)="eq.setValueDebounced(param, $event)" (dblclick)="resetParam(param)"></app-rotary-knob>
+                </div>
+              }
+            }
+          </div>
+        } @else {
+          @for (param of group.parameters; track param.key) {
+            @switch (param.type) {
+              @case ('enum') {
+                <ion-item color="primary" lines="none">
+                  <ion-select [label]="param.name" interface="action-sheet" [value]="value(param)"
+                    [disabled]="param.readonly" (ionChange)="onCommit(param, $event)">
+                    @for (option of param.values ?? []; track option.value) {
+                      <ion-select-option [value]="option.value">{{ option.name }}</ion-select-option>
+                    }
+                  </ion-select>
+                </ion-item>
+              }
+              @case ('range') {
+                <ion-item color="primary" lines="none">
+                  <ion-label>{{ param.name }}</ion-label>
+                  <ion-note slot="end" color="light">{{ formatValue(param) }}</ion-note>
+                  <ion-button slot="end" class="console-button reset-param" fill="clear" size="small"
+                    [disabled]="param.readonly || value(param) === param.default" (click)="resetParam(param)"
+                    [attr.aria-label]="'Reset ' + param.name">
+                    <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+                  </ion-button>
+                </ion-item>
+                <ion-item color="primary">
+                  @if (useFader(param)) {
+                    <app-camilla-range-slider [min]="param.min ?? 0" [max]="param.max ?? 100" [step]="param.step ?? 1"
+                      [ngModel]="value(param)" [disabled]="!!param.readonly || isUnavailable(param)"
+                      (ngModelChange)="eq.commitValue(param, $event)" (dblclick)="resetParam(param)"></app-camilla-range-slider>
+                  } @else {
+                    <ion-range class="console-range" [ticks]="false" [min]="param.min ?? 0" [max]="param.max ?? 100"
+                      [step]="param.step ?? 1" [value]="value(param) ?? param.min ?? 0"
+                      [disabled]="param.readonly || isUnavailable(param)" [attr.aria-label]="param.name"
+                      (ionInput)="onPreview(param, $event)" (ionChange)="onCommit(param, $event)"
+                      (dblclick)="resetParam(param)"></ion-range>
+                  }
+                </ion-item>
+              }
+              @case ('float') {
+                <ion-item color="primary">
+                  <ion-input type="number" [label]="param.name" labelPlacement="stacked"
+                    [value]="value(param)" [min]="param.min" [max]="param.max" [step]="'' + (param.step ?? 0.000001)"
+                    [disabled]="param.readonly || isUnavailable(param)" [placeholder]="isUnavailable(param) ? 'n/a' : ''"
+                    (ionChange)="onCommit(param, $event)"></ion-input>
+                </ion-item>
+              }
+              @default {
+                <ion-item color="primary" lines="none">
+                  <ion-label class="ion-text-wrap">{{ param.name }}: unsupported type "{{ param.type }}"</ion-label>
+                </ion-item>
+              }
+            }
+          }
+        }
+      </ion-card>
+    }
+  </div>
+  }
+</div>
+
+  @if (eq.uiMode() === 0) {
+    <ion-card color="primary" class="ion-no-margin off-hint">
+      <ion-item color="primary" lines="none">
+        <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>
+        <ion-label class="ion-text-wrap">The equalizer is off. Choose a mode above to adjust bands or presets.</ion-label>
+      </ion-item>
+    </ion-card>
+  }
+}

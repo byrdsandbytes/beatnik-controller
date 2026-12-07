@@ -9,6 +9,7 @@ import { ChooseSpeakersModule } from '../choose-speakers/choose-speakers.module'
 
 import { HardwareInfoModule } from '../hardware-info/hardware-info-module';
 import { BeatnikDeviceUpdateModule } from '../beatnik-device-update/beatnik-device-update.module';
+import { Esp32DspComponent } from '../esp32-dsp/esp32-dsp.component';
 
 @NgModule({
   declarations: [
@@ -22,7 +23,8 @@ import { BeatnikDeviceUpdateModule } from '../beatnik-device-update/beatnik-devi
     SoundcardPickerModule,
     ChooseSpeakersModule,
     BeatnikDeviceUpdateModule,
-    HardwareInfoModule
+    HardwareInfoModule,
+    Esp32DspComponent
   ],
   exports: [
     ClientInfoComponent

@@ -1,0 +1,26 @@
+@use 'src/theme/dsp-console' as console;
+
+:host {
+  display: block;
+  @include console.dsp-console;
+}
+
+ion-radio ion-label h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+
+ion-radio ion-label p {
+  font-size: 0.75rem;
+  color: var(--ion-color-medium);
+}
+
+.reset-param {
+  margin-inline-start: 4px;
+}
+
+.range-limit {
+  font-size: 0.7rem;
+  color: var(--ion-color-medium);
+}

@@ -1,0 +1,82 @@
+// Colours follow the CamillaDSP fader (medium track, light knob) and assume a primary (dark) background.
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.value {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ion-color-medium);
+  min-height: 1em;
+
+  &.changed {
+    color: var(--ion-color-primary-contrast);
+    font-weight: 600;
+  }
+}
+
+.label {
+  font-size: 0.6rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--ion-color-medium);
+}
+
+.fader {
+  height: 160px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  cursor: ns-resize;
+  touch-action: none; // the fader handles vertical drags; horizontal scrolling of the row still works via the gaps
+  outline: none;
+  border-radius: 4px;
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px rgba(var(--ion-color-primary-contrast-rgb), 0.4);
+  }
+
+  &.disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.track {
+  position: relative;
+  width: 2px;
+  height: 100%;
+  margin: 9px 0; // room for the knob at both ends
+  background: var(--ion-color-medium);
+}
+
+.zero {
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  background: var(--ion-color-primary-contrast);
+  transform: translate(-50%, 50%);
+}
+
+.fill {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background: var(--ion-color-primary-contrast);
+}
+
+.knob {
+  position: absolute;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ion-color-primary-contrast);
+  transform: translate(-50%, 50%);
+}

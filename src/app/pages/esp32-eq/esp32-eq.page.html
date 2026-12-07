@@ -1,0 +1,21 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/dashboard"></ion-back-button>
+    </ion-buttons>
+    <ion-title>ESP32 DSP</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div>
+    <ion-header collapse="condense">
+      <ion-toolbar>
+        <ion-title size="large">ESP32 DSP</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <app-esp32-dsp [host]="host()" [initialTab]="initialTab()"></app-esp32-dsp>
+    <div class="bottom-space"></div>
+  </div>
+</ion-content>

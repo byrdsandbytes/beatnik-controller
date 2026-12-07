@@ -1,0 +1,46 @@
+@use 'src/theme/dsp-console' as console;
+
+:host {
+  display: block;
+  @include console.dsp-console;
+}
+
+ion-list-header.collapsible {
+  cursor: pointer;
+}
+
+.chevron {
+  margin-inline-end: 12px;
+}
+
+ion-card-header {
+  padding-bottom: 0;
+}
+
+// --- 15-band graphic EQ ---
+.bands {
+  display: flex;
+  justify-content: space-between;
+  gap: 0;
+  overflow-x: auto;
+  padding: 12px 8px 16px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.band {
+  flex: 1 0 30px;
+  min-width: 30px;
+}
+
+.reset-param {
+  margin-inline-start: 4px;
+}
+
+.off-hint {
+  margin: 0;
+}

@@ -1,0 +1,25 @@
+@use 'src/theme/dsp-console' as console;
+
+:host {
+  display: block;
+  @include console.dsp-console;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  ion-icon {
+    font-size: 0.6rem;
+  }
+
+  ion-spinner {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.error {
+  overflow-wrap: anywhere;
+}

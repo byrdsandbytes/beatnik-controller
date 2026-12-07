@@ -1,0 +1,116 @@
+// "DSP console" look shared by the CamillaDSP and Louder-ESP32 panels:
+// dark (primary) cards with uppercase section headers, compact typography, segment toolbars.
+// Usage (component scss):  @use 'src/theme/dsp-console' as console;  :host { @include console.dsp-console; }
+
+@mixin dsp-console {
+  ion-card {
+    box-shadow: none;
+    border: 1px solid var(--ion-background-color);
+  }
+
+  ion-list-header {
+    border-radius: 8px 8px 0 0;
+    border: 1px solid var(--ion-background-color);
+  }
+
+  ion-list-header ion-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  ion-card-title,
+  ion-card-subtitle {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  ion-card-subtitle {
+    font-weight: 400;
+    opacity: 0.8;
+  }
+
+  ion-item ion-label,
+  ion-item ion-input,
+  ion-item ion-select,
+  ion-item ion-note {
+    font-size: 0.85rem;
+  }
+
+  ion-item ion-note {
+    font-weight: 600;
+  }
+
+  // Values on dark cards: `color="light"` flips to dark in dark mode, so pin notes to the card's contrast colour.
+  ion-card ion-note,
+  ion-card ion-note.ion-color-light {
+    --ion-color-base: var(--ion-color-primary-contrast) !important;
+    color: var(--ion-color-primary-contrast);
+  }
+
+  // Same 1px separation as cards: the page background (cream in light mode, black in dark mode).
+  .console-toolbar {
+    border: 1px solid var(--ion-background-color);
+  }
+
+  .console-segment {
+    max-width: 100%;
+    min-height: 32px;
+    --background: transparent;
+
+    ion-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  ion-toggle {
+    --track-background: rgba(245, 243, 232, 0.25);
+    --track-background-checked: var(--ion-color-secondary);
+    --handle-background: var(--ion-color-primary-contrast);
+    --handle-background-checked: var(--ion-color-primary-contrast);
+    --handle-box-shadow: none;
+    --handle-border-radius: 50%;
+    border: 0;
+  }
+
+  // Plain ion-range on dark cards (used where the CamillaDSP fader's tick marks would be too dense).
+  .console-range {
+    --bar-height: 2px;
+    --bar-background: var(--ion-color-medium);
+    --bar-background-active: var(--ion-color-primary-contrast);
+    --knob-size: 18px;
+    --knob-background: var(--ion-color-primary-contrast);
+    --knob-box-shadow: none;
+  }
+
+  // Uncoloured clear/outline buttons, radios and links default to primary, which is invisible on primary cards.
+  .console-button {
+    --color: var(--ion-color-primary-contrast);
+    --border-color: var(--ion-color-primary-contrast);
+  }
+
+  ion-radio {
+    --color: var(--ion-color-medium);
+    --color-checked: var(--ion-color-primary-contrast);
+  }
+
+  ion-card a {
+    color: var(--ion-color-primary-contrast);
+  }
+
+  // Two-column layout: the last card of a column fills its height, so columns end level (no holes).
+  .console-col {
+    display: flex;
+    flex-direction: column;
+
+    > ion-card:last-of-type {
+      flex: 1;
+    }
+  }
+}
