@@ -50,6 +50,22 @@
   color: var(--ion-color-danger-tint);
 }
 
+.reset {
+  @include caption;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid #666;
+  border-radius: 0;
+  background: transparent;
+  color: #ddd;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: #ddd;
+    color: #fff;
+  }
+}
+
 .info {
   margin-left: auto;
   padding: 0;
