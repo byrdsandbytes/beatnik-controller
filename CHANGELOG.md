@@ -2,7 +2,46 @@
 ## [Unreleased]
 
 ### Added
+- Add reset for the CamillaDSP clipped samples counter in the DSP health strip
+
+### Changed
+- Show alerts and popovers dark, also in light mode
+
+## [0.8.4] - 2026-12-04
+
+### Added
+- Add music visualizer driven by CamillaDSP signal levels, with VU, Lava, Waves and Auto scenes, the playing song as caption and two hidden scenes (Synth, Rails)
+- Add multiple households
+- Add reordering of groups on the devices page
+- Add stream details page with raw JSON view
+- Add full screen views for Now Playing and CamillaDSP
+- Add demo mode (demo server and CamillaDSP)
+- Add speakers to the database: Akai SW-155, Argon Forus 5, Heco Aurora XT 300, Canton GLE 15 OnWall, Magnat Monitor S30, KEF LS50 Meta, Piega TS 3 and DALI Zensor 1
+- Add `hidden` flag for speakers in the database
+
+### Changed
+- New card design with neumorphism on dashboard, devices and streams
+- Remove rounded corners on controls and cards
+- Harmonize typography (IBM Plex Mono Medium for headings) and the headers of all tab pages
+- Restructure the menu page
+- Show the hostname on device cards
+- Show action sheets dark and adapt the color scheme to the black primary color
+- Avoid volume jumps from accidental touches on the player toolbar
+- Move device update and client info into components and add a host address service
+
+### Fixed
+- Fix connection loss when Snapcast reports an IPv6 address first
+- Fix dark mode player toolbar [BA-21]
+- Fix dark mode issues with the black primary color
+- Fix alert focus styles
+- Fix visualizer clipping when navigating back
+- Disable the browser fullscreen API in the native apps (broke the layout)
+
+## [0.8.3] - 2026-11-27
+
+### Added
 - Add screenshot automation scripts and mock server state
+- Add release notes
 
 ### Changed
 - Update tested devices list and attribute testers

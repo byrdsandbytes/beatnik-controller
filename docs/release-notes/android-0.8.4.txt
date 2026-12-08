@@ -1,0 +1,10 @@
+What's new:
+• Music visualizer with VU meters, lava and waves, showing the song playing
+• Multiple households
+• Reorder your groups
+• Stream details page
+• Full screen Now Playing and CamillaDSP views
+• Demo mode to try the app without devices
+• Harmonized design across the app
+• More speakers to choose from
+• Connection and UI fixes
