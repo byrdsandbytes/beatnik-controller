@@ -1,8 +1,9 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Preferences } from '@capacitor/preferences';
-import { AlertController, ModalController } from '@ionic/angular';
-import { firstValueFrom, Observable } from 'rxjs';
+import { AlertController, ModalController, RefresherCustomEvent } from '@ionic/angular';
+import { firstValueFrom, Observable, timeout } from 'rxjs';
+import { ClientInfoComponent } from 'src/app/components/client-info/client-info.component';
 import { SoundcardPickerComponent } from 'src/app/components/soundcard-picker/soundcard-picker.component';
 import { SUPPORTED_HATS } from 'src/app/constant/hat.constant';
 import { UserPreference } from 'src/app/enum/user-preference.enum';
@@ -27,6 +28,7 @@ export class ClientDetailsPage implements OnInit {
 
   serverState?: Observable<SnapCastServerStatusResponse>;
   client?: Client;
+  @ViewChild(ClientInfoComponent) clientInfo?: ClientInfoComponent;
   segment: 'details' | 'soundcard' | 'camilla-dsp' | 'settings' = 'camilla-dsp';
 
   hardwareStatus$: Observable<HardwareStatus>;
@@ -78,4 +80,13 @@ export class ClientDetailsPage implements OnInit {
     });
   }
 
+  // Pull-to-refresh: the Snapcast state and whatever the device info tab shows
+  async handleRefresh(event: RefresherCustomEvent) {
+    await Promise.all([
+      firstValueFrom(this.snapcastService.refreshState().pipe(timeout(5000)))
+        .catch(err => console.error('Failed to refresh Snapcast state', err)),
+      this.clientInfo?.refresh(),
+    ]);
+    event.target.complete();
+  }
 }

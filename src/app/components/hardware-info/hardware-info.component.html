@@ -2,80 +2,87 @@
   <ion-label class="ion-text-wrap">{{ error }}</ion-label>
 </ion-item>
 
-<div class="row justify-content-center align-items-center ion-text-center" *ngIf="loading && !systemInfo">
-  <div class="col-6 col-lg-3" *ngFor="let _ of skeletonItems">
-    <h2><ion-skeleton-text [animated]="true" class="skeleton-value"></ion-skeleton-text></h2>
-    <p class="small-note"><ion-skeleton-text [animated]="true" class="skeleton-label"></ion-skeleton-text></p>
-  </div>
-</div>
-
-<div class="row justify-content-center align-items-center ion-text-center"
-  *ngIf="systemInfo">
-  <div class="col-6 col-lg-3 ion-text-center" *ngIf="systemInfo.temperature !== null">
-
-    <h2>{{ systemInfo.temperature | number:'1.0-2' }} °C</h2>
-    <p class="small-note">Device Temperature</p>
-
-  </div>
-  <div class="col-6 col-lg-3">
-    <h2>{{ systemInfo.totalRam - systemInfo.freeRam | number:'1.0-2' }} MB</h2>
-    <p class="small-note">RAM in use (of {{systemInfo.totalRam}} MB)</p>
-  </div>
-  <div class="col-6 col-lg-3" *ngIf="systemInfo.hostname">
-    <h2>{{ systemInfo.hostname }}</h2>
-    <p class="small-note">Hostname</p>
-  </div>
-  <div class="col-6 col-lg-3" *ngIf="systemInfo.ipAddresses">
-    <h2 style="font-size: 1.2rem;">
-      <ng-container *ngFor="let ip of systemInfo.ipAddresses">{{ ip }}<br /></ng-container>
-    </h2>
-    <p class="small-note">IP Addresses</p>
-  </div>
-
-  <div class="col-6 col-lg-3" *ngIf="systemInfo.os">
-    <h2>{{ systemInfo.os }}</h2>
-    <p class="small-note">OS</p>
-  </div>
-  <div class="col-6 col-lg-3" *ngIf="systemInfo.model">
-    <h2>{{ systemInfo.model }}</h2>
-    <p class="small-note">Model</p>
-  </div>
-  <div class="col-6 col-lg-3" *ngIf="systemInfo.storageType">
-    <h2>{{ systemInfo.storageType }}</h2>
-    <p class="small-note">Storage Type</p>
-  </div>
-  <div class="col-6 col-lg-3 " *ngIf="systemInfo.macAddress">
-    <h2 style="font-size: 1.2rem;">{{ systemInfo.macAddress }}</h2>
-    <p class="small-note">MAC Address</p>
-  </div>
-
-  <ng-container *ngIf="systemInfo.networkQuality as networkQuality">
-    <div class="col-6 col-lg-3" *ngIf="networkQuality.ssid">
-      <h2>{{ networkQuality.ssid }}</h2>
-      <p class="small-note">Wi-Fi SSID ({{ networkQuality.interface }})</p>
+<section class="info-section" *ngIf="loading && !systemInfo">
+  <ion-list-header class="section-header"><ion-label>System</ion-label></ion-list-header>
+  <dl class="info-list">
+    <div class="info-row" *ngFor="let _ of skeletonItems">
+      <dt><ion-skeleton-text [animated]="true" class="skeleton-label"></ion-skeleton-text></dt>
+      <dd><ion-skeleton-text [animated]="true" class="skeleton-value"></ion-skeleton-text></dd>
     </div>
-    <div class="col-6 col-lg-3" *ngIf="networkQuality.band">
-      <h2>{{ networkQuality.band }}</h2>
-      <p class="small-note">Band{{ networkQuality.frequency !== null ? ' (' + networkQuality.frequency + ' MHz)' :
-        '' }}</p>
-    </div>
-    <div class="col-6 col-lg-3" *ngIf="networkQuality.linkQuality !== null">
-      <h2>{{ networkQuality.linkQuality }}%</h2>
-      <p class="small-note">Link Quality</p>
-    </div>
-    <div class="col-6 col-lg-3" *ngIf="networkQuality.signalLevel !== null">
-      <h2>{{ networkQuality.signalLevel }} dBm</h2>
-      <p class="small-note">Signal Level</p>
-    </div>
-    <!-- <div class="col-6 col-lg-3" *ngIf="networkQuality.noiseLevel !== null">
-      <h2>{{ networkQuality.noiseLevel }} dBm</h2>
-      <p class="small-note">Noise Level</p>
-    </div> -->
-  </ng-container>
+  </dl>
+</section>
 
-</div>
+<ng-container *ngIf="systemInfo">
+  <section class="info-section">
+    <ion-list-header class="section-header"><ion-label>System</ion-label></ion-list-header>
+    <dl class="info-list">
+      <div class="info-row" *ngIf="systemInfo.model">
+        <dt>Model</dt>
+        <dd>{{ systemInfo.model }}</dd>
+      </div>
+      <div class="info-row" *ngIf="systemInfo.os">
+        <dt>OS</dt>
+        <dd>{{ systemInfo.os }}</dd>
+      </div>
+      <div class="info-row" *ngIf="systemInfo.storageType">
+        <dt>Storage</dt>
+        <dd>{{ systemInfo.storageType }}</dd>
+      </div>
+      <div class="info-row" *ngIf="systemInfo.temperature !== null">
+        <dt>Temperature</dt>
+        <dd>{{ systemInfo.temperature | number:'1.0-1' }}<span class="unit">°C</span></dd>
+      </div>
+      <div class="info-row">
+        <dt>RAM in use / usable</dt>
+        <dd>{{ systemInfo.totalRam - systemInfo.freeRam | number:'1.0-0' }} / {{ systemInfo.totalRam | number:'1.0-0' }}<span class="unit">MB</span></dd>
+      </div>
+    </dl>
+  </section>
 
-<ion-button fill="clear" expand="full" color="primary" (click)="load()" [disabled]="loading">
-  <ion-spinner *ngIf="loading" name="crescent" class="ion-margin-end"></ion-spinner>
-  <u>Refresh System Info</u>
-</ion-button>
+  <section class="info-section">
+    <ion-list-header class="section-header"><ion-label>Network</ion-label></ion-list-header>
+    <dl class="info-list">
+      <div class="info-row" *ngIf="systemInfo.hostname">
+        <dt>Hostname</dt>
+        <dd>{{ systemInfo.hostname }}</dd>
+      </div>
+      <div class="info-row" *ngIf="systemInfo.ipAddresses.length">
+        <dt>IP {{ systemInfo.ipAddresses.length > 1 ? 'addresses' : 'address' }}</dt>
+        <dd><ng-container *ngFor="let ip of systemInfo.ipAddresses; let last = last">{{ ip }}<br *ngIf="!last" /></ng-container></dd>
+      </div>
+      <div class="info-row" *ngIf="systemInfo.macAddress">
+        <dt>MAC address</dt>
+        <dd>{{ systemInfo.macAddress }}</dd>
+      </div>
+      <ng-container *ngIf="systemInfo.networkQuality as networkQuality">
+        <div class="info-row" *ngIf="networkQuality.ssid">
+          <dt>Wi-Fi ({{ networkQuality.interface }})</dt>
+          <dd>{{ networkQuality.ssid }}</dd>
+        </div>
+        <div class="info-row" *ngIf="networkQuality.band">
+          <dt>Band</dt>
+          <dd>{{ networkQuality.band }}<span class="unit" *ngIf="networkQuality.frequency !== null">{{ networkQuality.frequency }} MHz</span></dd>
+        </div>
+        <div class="info-row" *ngIf="networkQuality.linkQuality !== null">
+          <dt>Link quality</dt>
+          <dd>{{ networkQuality.linkQuality }}<span class="unit">%</span></dd>
+        </div>
+        <div class="info-row" *ngIf="networkQuality.signalLevel !== null">
+          <dt>Signal level</dt>
+          <dd>{{ networkQuality.signalLevel }}<span class="unit">dBm</span></dd>
+        </div>
+      </ng-container>
+    </dl>
+  </section>
+
+  <section class="info-section" *ngIf="installedVersions.length">
+    <ion-list-header class="section-header"><ion-label>Software</ion-label></ion-list-header>
+    <dl class="info-list">
+      <div class="info-row" *ngFor="let version of installedVersions">
+        <dt>{{ targetLabel(version.target) }}</dt>
+        <dd>{{ version.version || 'unknown' }}</dd>
+      </div>
+    </dl>
+  </section>
+</ng-container>
+

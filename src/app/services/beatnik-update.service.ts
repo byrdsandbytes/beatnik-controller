@@ -28,6 +28,22 @@ export interface VersionInfo {
   imageId?: string;
 }
 
+// Display names for update targets and the other components the API reports versions for
+const COMPONENT_LABELS: Record<string, string> = {
+  bleno: 'Bleno',
+  controller: 'Controller',
+  api: 'API',
+  camilladsp: 'CamillaDSP',
+  'shairport-sync': 'Shairport Sync',
+  librespot: 'librespot',
+  snapserver: 'Snapserver',
+  snapclient: 'Snapclient',
+};
+
+export function componentLabel(target: string): string {
+  return COMPONENT_LABELS[target] ?? target;
+}
+
 export interface VersionsResponse {
   versions: VersionInfo[];
 }

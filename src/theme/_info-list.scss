@@ -1,0 +1,93 @@
+// Label / value rows grouped under small section labels ("SYSTEM", "NETWORK"), e.g. the device info tab:
+//   <section class="info-section">
+//     <ion-list-header class="section-header"><ion-label>System</ion-label></ion-list-header>
+//     <dl class="info-list">
+//       <div class="info-row"><dt>Model</dt><dd>Raspberry Pi 5</dd></div>
+//     </dl>
+//   </section>
+@use 'cards';
+
+@mixin info-list {
+  @include cards.section-header;
+
+  .section-header {
+    padding-inline: 0;
+  }
+
+  .info-list {
+    margin: 0;
+  }
+
+  .info-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
+
+    dt {
+      flex: 0 0 auto;
+      font-size: 0.8rem;
+      color: var(--ion-color-medium);
+    }
+
+    dd {
+      min-width: 0;
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: right;
+      overflow-wrap: anywhere; // long version strings and MAC addresses
+    }
+
+    .unit {
+      margin-left: 4px;
+      font-weight: 400;
+      color: var(--ion-color-medium);
+    }
+  }
+
+  // A setting: title and a one-line hint on the left, one control (toggle, button) on the right
+  //   <div class="setting-row"><div class="setting-text"><span class="setting-title">…</span>
+  //   <span class="setting-hint">…</span></div><ion-toggle>…</ion-toggle></div>
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
+
+    ion-button {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+  }
+
+  .setting-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .setting-title {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .setting-hint {
+    font-size: 0.8rem;
+    color: var(--ion-color-medium);
+  }
+
+  // Two columns of rows on wide screens
+  @media (min-width: 992px) {
+    .info-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 32px;
+    }
+  }
+}

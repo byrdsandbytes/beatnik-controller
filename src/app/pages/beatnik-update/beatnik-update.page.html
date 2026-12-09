@@ -8,5 +8,10 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <app-beatnik-device-update></app-beatnik-device-update>
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content pullingIcon="chevron-down-outline"></ion-refresher-content>
+  </ion-refresher>
+  <div class="page-column">
+    <app-beatnik-device-update></app-beatnik-device-update>
+  </div>
 </ion-content>

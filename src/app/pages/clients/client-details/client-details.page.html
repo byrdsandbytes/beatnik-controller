@@ -8,11 +8,15 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content pullingIcon="chevron-down-outline"></ion-refresher-content>
+  </ion-refresher>
   <ion-header collapse="condense">
     <ion-toolbar>
       <ion-title size="large">Client Details</ion-title>
     </ion-toolbar>
   </ion-header>
-  <!-- <ion-toolbar class="ion-no-padding ion-no-margin" color="light"> -->
+  <div class="page-column">
     <app-client-info [client]="client" [host]="host"></app-client-info>
+  </div>
 </ion-content>

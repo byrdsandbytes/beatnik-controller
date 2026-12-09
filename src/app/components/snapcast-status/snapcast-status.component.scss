@@ -1,9 +1,43 @@
-.key-value-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  background-color: var(--ion-color-medium);
-  padding: 16px;
+@use '../../../theme/info-list';
+
+@include info-list.info-list;
+
+// One 16px inset for the whole page (the topology cards bring their own 8px spacing)
+:host {
+  display: block;
+  padding-inline: 16px;
+  padding-top: 24px; // room between the large page title and the server card
+}
+
+// Three short rows: keep them in one column on wide screens too
+.info-list {
+  display: block;
+}
+
+.section-note {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  color: var(--ion-color-medium);
+}
+
+// Raw server response, collapsed by default
+.raw {
+  margin: 24px 0 16px;
+
+  summary {
+    cursor: pointer;
+    font-size: 0.75rem;
+    color: var(--ion-color-medium);
+  }
+
+  pre {
+    margin: 8px 0 0;
+    padding: 8px;
+    max-height: 400px;
+    overflow: auto;
+    font-size: 0.7rem;
+    background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.05);
+  }
 }
 
 $line: 1px solid var(--ion-color-step-300, #c8c7cc);
@@ -17,6 +51,7 @@ $line: 1px solid var(--ion-color-step-300, #c8c7cc);
 
 .org-swiper {
   margin-bottom: 16px;
+  margin-inline: -8px; // the cards' own 8px spacing: outer card edges land on the page gutter
 
   .swiper-slide {
     height: auto;
@@ -69,7 +104,3 @@ $line: 1px solid var(--ion-color-step-300, #c8c7cc);
   ion-badge { font-size: 0.65rem; }
 }
 
-.system-card {
-  margin: 8px 8px;
-  
-}

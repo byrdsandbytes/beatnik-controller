@@ -1,5 +1,6 @@
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { BeatnikSystemService, SystemInfo } from 'src/app/services/beatnik-system.service';
+import { VersionInfo, componentLabel } from 'src/app/services/beatnik-update.service';
 
 // Last known info per host, shown immediately on re-open while a fresh copy is fetched
 const systemInfoCache = new Map<string, SystemInfo>();
@@ -15,8 +16,15 @@ export class HardwareInfoComponent implements OnChanges {
 
   systemInfo?: SystemInfo;
   loading = false;
+  private pending?: { host: string; done: Promise<void> };
   error = '';
-  skeletonItems = Array.from({ length: 8 });
+  skeletonItems = Array.from({ length: 5 });
+
+  get installedVersions(): VersionInfo[] {
+    return (this.systemInfo?.versions ?? []).filter(version => version.installed);
+  }
+
+  readonly targetLabel = componentLabel;
 
   constructor(private beatnikSystemService: BeatnikSystemService) { }
 
@@ -27,26 +35,42 @@ export class HardwareInfoComponent implements OnChanges {
     }
   }
 
-  load() {
+  // Resolves when done (also on error), so a pull-to-refresh can complete. Joins a request already running for the host.
+  load(): Promise<void> {
     if (!this.host) {
-      return;
+      return Promise.resolve();
+    }
+    if (this.pending?.host === this.host) {
+      return this.pending.done;
     }
     const host = this.host;
     this.loading = true;
     this.error = '';
-    this.beatnikSystemService.getInfo(host).subscribe({
-      next: (info) => {
-        systemInfoCache.set(host, info);
-        if (host === this.host) {
-          this.systemInfo = info;
+    const done = new Promise<void>(resolve => {
+      this.beatnikSystemService.getInfo(host).subscribe({
+        next: (info) => {
+          systemInfoCache.set(host, info);
+          if (host === this.host) {
+            this.systemInfo = info;
+            this.loading = false;
+          }
+          resolve();
+        },
+        error: (err) => {
+          console.error('Failed to get system info:', err);
+          if (host === this.host) {
+            this.loading = false;
+            this.error = `Can't load system info from ${host}.`;
+          }
+          resolve();
         }
-        this.loading = false;
-      },
-      error: (err) => {
-        console.error('Failed to get system info:', err);
-        this.loading = false;
-        this.error = `Can't load system info from ${host}.`;
+      });
+    }).finally(() => {
+      if (this.pending?.done === done) {
+        this.pending = undefined;
       }
     });
+    this.pending = { host, done };
+    return done;
   }
 }

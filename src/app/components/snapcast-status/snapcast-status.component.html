@@ -1,4 +1,3 @@
-<div class="">
 
   <ng-container *ngIf="(displayState | async) as state; else loadingOrError">
     <ion-card class="topology-card server-card" color="dark">
@@ -58,94 +57,78 @@
       </ng-template>
     </swiper>
 
-    <ion-card class="system-card" color="dark">
-      <ion-card-header>
-        <ion-card-title>Overview</ion-card-title>
-      </ion-card-header>
-      <ion-item color="dark">
-        <ion-icon name="albums-outline" slot="start"></ion-icon>
-        <ion-label>Groups</ion-label>
-        <ion-note slot="end">{{ state.server.groups.length }}</ion-note>
-      </ion-item>
-      <ion-item color="dark" *ngIf="getClientStats(state) as stats">
-        <ion-icon name="hardware-chip-outline" slot="start"></ion-icon>
-        <ion-label>Clients</ion-label>
-        <ion-badge color="success" slot="end">{{ stats.online }} online</ion-badge>
-        <ion-badge color="medium" slot="end" class="ion-margin-start" *ngIf="stats.offline">{{ stats.offline }}
-          offline</ion-badge>
-      </ion-item>
-      <ion-item color="dark">
-        <ion-icon name="musical-notes-outline" slot="start"></ion-icon>
-        <ion-label>Streams</ion-label>
-        <ion-note slot="end">{{ state.server.streams.length }}</ion-note>
-      </ion-item>
-      <ion-item color="dark" button detail="false" lines="none" (click)="cleanOfflineClients()"
-        [disabled]="getClientStats(state).offline === 0">
-        <ion-icon name="trash-outline" slot="start" color="danger"></ion-icon>
-        <ion-label>Clean Offline Clients</ion-label>
-      </ion-item>
-    </ion-card>
+    <section class="info-section" *ngIf="getClientStats(state) as stats">
+      <ion-list-header class="section-header"><ion-label>Overview</ion-label></ion-list-header>
+      <dl class="info-list">
+        <div class="info-row">
+          <dt>Groups</dt>
+          <dd>{{ state.server.groups.length }}</dd>
+        </div>
+        <div class="info-row">
+          <dt>Clients</dt>
+          <dd>{{ stats.online }} online<span class="unit" *ngIf="stats.offline">· {{ stats.offline }} offline</span></dd>
+        </div>
+        <div class="info-row">
+          <dt>Streams</dt>
+          <dd>{{ state.server.streams.length }}</dd>
+        </div>
+      </dl>
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title">Clean offline clients</span>
+          <span class="setting-hint">{{ stats.offline ? 'Removes the ' + stats.offline + ' offline ' + (stats.offline === 1 ? 'client' : 'clients') + ' from the server.' : 'No offline clients.' }}</span>
+        </div>
+        <ion-button size="small" fill="outline" [disabled]="stats.offline === 0" (click)="cleanOfflineClients()">Clean</ion-button>
+      </div>
+    </section>
 
-    <ion-card class="system-card" color="dark">
-      <ion-card-header>
-        <ion-card-title>Restart Services</ion-card-title>
-      </ion-card-header>
-      <ion-item color="dark" button detail="false" (click)="showRestartSnapserverAlert()">
-        <ion-icon name="refresh-outline" slot="start"></ion-icon>
-        <ion-label>Restart Snapserver</ion-label>
-      </ion-item>
-      <ion-item color="dark" button detail="false" (click)="showRestartSnapclientAlert()">
-        <ion-icon name="refresh-outline" slot="start"></ion-icon>
-        <ion-label>Restart All Snapclients</ion-label>
-      </ion-item>
-      <ion-item color="dark" button detail="false" lines="none" (click)="showRestartSnapserverAndClientsAlert()">
-        <ion-icon name="refresh-outline" slot="start"></ion-icon>
-        <ion-label>Restart Snapserver and All Snapclients</ion-label>
-      </ion-item>
-      <ion-card-content>
-        Restarts the services only. Devices are not rebooted.
-      </ion-card-content>
-    </ion-card>
+    <section class="info-section">
+      <ion-list-header class="section-header"><ion-label>Restart Services</ion-label></ion-list-header>
+      <p class="section-note">Restarts the services only. Devices are not rebooted.</p>
+      <div class="setting-row">
+        <div class="setting-text"><span class="setting-title">Snapserver</span></div>
+        <ion-button size="small" fill="outline" (click)="showRestartSnapserverAlert()">Restart</ion-button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-text"><span class="setting-title">All Snapclients</span></div>
+        <ion-button size="small" fill="outline" (click)="showRestartSnapclientAlert()">Restart</ion-button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-text"><span class="setting-title">Snapserver &amp; all Snapclients</span></div>
+        <ion-button size="small" fill="outline" (click)="showRestartSnapserverAndClientsAlert()">Restart</ion-button>
+      </div>
+    </section>
 
-    <ion-card class="system-card" color="dark">
-      <ion-card-header>
-        <ion-card-title>Reboot Devices</ion-card-title>
-      </ion-card-header>
-      <ion-item color="dark" button detail="false" (click)="showRebootServerAlert()">
-        <ion-icon name="power-outline" slot="start" color="danger"></ion-icon>
-        <ion-label color="danger">Reboot Server</ion-label>
-      </ion-item>
-      <ion-item color="dark" button detail="false" (click)="showRebootClientsAlert()">
-        <ion-icon name="power-outline" slot="start" color="danger"></ion-icon>
-        <ion-label color="danger">Reboot All Clients</ion-label>
-      </ion-item>
-      <ion-item color="dark" button detail="false" lines="none" (click)="showRebootServerAndClientsAlert()">
-        <ion-icon name="power-outline" slot="start" color="danger"></ion-icon>
-        <ion-label color="danger">Reboot Server and All Clients</ion-label>
-      </ion-item>
-      <ion-card-content>
-        Physically reboots the devices; all services restart afterwards.
-      </ion-card-content>
-    </ion-card>
+    <section class="info-section">
+      <ion-list-header class="section-header"><ion-label>Reboot Devices</ion-label></ion-list-header>
+      <p class="section-note">Physically reboots the devices; all services restart afterwards.</p>
+      <div class="setting-row">
+        <div class="setting-text"><span class="setting-title">Server</span></div>
+        <ion-button size="small" fill="outline" color="danger" (click)="showRebootServerAlert()">Reboot</ion-button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-text"><span class="setting-title">All clients</span></div>
+        <ion-button size="small" fill="outline" color="danger" (click)="showRebootClientsAlert()">Reboot</ion-button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-text"><span class="setting-title">Server &amp; all clients</span></div>
+        <ion-button size="small" fill="outline" color="danger" (click)="showRebootServerAndClientsAlert()">Reboot</ion-button>
+      </div>
+    </section>
 
-    <ion-accordion-group class="ion-margin-horizontal">
-      <ion-accordion value="json">
-        <ion-item slot="header">
-          <ion-icon name="code-slash-outline" slot="start"></ion-icon>
-          <ion-label>JSON Server Response</ion-label>
-        </ion-item>
-        <ion-item color="dark" lines="none" slot="content">
-          <div class="ion-padding"  style="overflow-x: auto;">
-            <pre>{{ state | json }}</pre>
-          </div>
-        </ion-item>
-      </ion-accordion>
-    </ion-accordion-group>
+    <details class="raw">
+      <summary>Raw server response</summary>
+      <pre>{{ state | json }}</pre>
+    </details>
 
   </ng-container>
 
   <ng-template #loadingOrError>
-    <p>Loading Snapcast status or WebSocket not connected...</p>
-    <ion-button (click)="snapcastService.connect()">Attempt to Connect</ion-button>
+    <div class="setting-row">
+      <div class="setting-text">
+        <span class="setting-title">Not connected</span>
+        <span class="setting-hint">Loading the Snapcast status, or the connection to the server is down.</span>
+      </div>
+      <ion-button size="small" fill="outline" (click)="snapcastService.connect()">Connect</ion-button>
+    </div>
   </ng-template>
-</div>

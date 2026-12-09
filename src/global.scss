@@ -285,3 +285,10 @@ ion-action-sheet.md {
     color: var(--ion-text-color);
   }
 }
+
+// One centred, width-capped column for detail pages (device / client details): every section lines up
+// on the same edges instead of each block bringing its own container.
+.page-column {
+    max-width: 1140px;
+    margin-inline: auto;
+}

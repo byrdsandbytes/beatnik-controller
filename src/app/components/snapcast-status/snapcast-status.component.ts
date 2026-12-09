@@ -26,6 +26,7 @@ export class SnapcastStatusComponent implements OnInit, OnDestroy {
   treeSwiperConfig: SwiperOptions = {
     slidesPerView: 6,
     spaceBetween: 0,
+    autoHeight: true, // as tall as the visible groups, not the tallest one off-screen
   };
   readonly maxTreeSlides = 6;
   readonly maxTreeSlidesMobile = 1.8;

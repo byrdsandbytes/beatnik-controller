@@ -1,15 +1,11 @@
-.small-note {
-    font-size: 0.8em;
-    color: var(--ion-color-medium);
+@use '../../../theme/info-list';
+
+@include info-list.info-list;
+
+.skeleton-label {
+    width: 6rem;
 }
 
 .skeleton-value {
-    width: 70%;
-    height: 1.6rem;
-    margin: 0 auto;
-}
-
-.skeleton-label {
-    width: 50%;
-    margin: 0 auto;
+    width: 8rem;
 }

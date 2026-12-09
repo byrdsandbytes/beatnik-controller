@@ -9,6 +9,7 @@ import { CamillaDspService, ConnectionStatus } from 'src/app/services/camilla-ds
 import { FullscreenService } from 'src/app/services/fullscreen.service';
 import { KioskService } from 'src/app/services/kiosk.service';
 import { SnapcastService } from 'src/app/services/snapcast.service';
+import { COVER_PLACEHOLDER, CoverDataService } from 'src/app/services/cover-data.service';
 import { SynthTrack } from './synth-scene';
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
 import { levelsToSample, MUSTARD, TEAL, VISUALIZER_SCENES, VisualizerEngine, VisualizerScene } from './visualizer-engine';
@@ -19,6 +20,7 @@ export const VISUALIZER_MODES: { value: VisualizerMode; label: string }[] = [
   { value: 'vu', label: 'VU' },
   { value: 'lava', label: 'Lava' },
   { value: 'waves', label: 'Waves' },
+  { value: 'vinyl', label: 'Vinyl' },
   { value: 'synth', label: 'Synth' },
   { value: 'rails', label: 'Rails' },
   { value: 'auto', label: 'Auto' },
@@ -71,8 +73,8 @@ const HIDDEN_SCENES = SECRET_SCENES.map(secret => secret.scene);
 
 /**
  * Fullscreen music visualizer driven by CamillaDSP's signal levels: `/visualizer?url=ws://<device>:1234&group=<id>`.
- * With a Snapcast group the song playing in that room is shown too: as a caption, and poster style on Synth.
- * Scenes: VU (the default: the app's VU meters, one per playback channel), Lava, Waves, Synth (80s synthwave), Rails (a train ride: drum hits become passing telegraph poles),
+ * With a Snapcast group the song playing in that room is shown too: as a caption, on the record's label on Vinyl, and poster style on Synth.
+ * Scenes: VU (the default: the app's VU meters, one per playback channel), Lava, Waves, Vinyl (an LP spinning, the artist on its label), Synth (80s synthwave), Rails (a train ride: drum hits become passing telegraph poles),
  * or Auto (slow crossfading cycle). The choice is saved in the user preferences.
  *
  * Hidden scenes: Rails and Synth stay hidden until unlocked. On the Waves scene, double tap a mustard wave
@@ -126,6 +128,7 @@ export class VisualizerPage implements OnDestroy {
     private kiosk: KioskService,
     readonly fullscreen: FullscreenService,
     private snapcast: SnapcastService,
+    private covers: CoverDataService,
   ) { }
 
   ionViewDidEnter(): void {
@@ -181,7 +184,12 @@ export class VisualizerPage implements OnDestroy {
         const group = state?.server.groups.find(g => g.id === this.groupId);
         const stream = state?.server.streams.find(s => s.id === group?.stream_id);
         const meta = stream?.properties?.metadata;
-        return meta?.title ? { artist: artistText(stream!), title: meta.title, album: meta.album ?? '' } : null;
+        if (!meta?.title) {
+          return null;
+        }
+        const cover = this.covers.coverSrc(meta, this.snapcast.serverHost);
+        const art = cover && cover !== COVER_PLACEHOLDER ? cover : undefined;
+        return { artist: artistText(stream!), title: meta.title, album: meta.album ?? '', art };
       }),
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
     ).subscribe(track => this.engine?.setTrack(track)));

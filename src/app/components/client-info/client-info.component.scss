@@ -1,3 +1,12 @@
+@use '../../../theme/info-list';
+
+@include info-list.info-list;
+
+// One horizontal inset for every tab: 16px, like Ionic's cards and items
+.gutter {
+    padding-inline: 16px;
+}
+
 ion-card {
     box-shadow: none;
 }
@@ -7,9 +16,18 @@ ion-card {
     color: var(--ion-color-medium);
 }
 
+// Product photo: square corners, centred above the rows
 .soundcard-img {
-    max-width: 400px;
+    display: block;
+    width: 100%;
+    max-width: 360px;
     height: auto;
+    margin: 0 auto 8px;
+    border-radius: 0;
+}
+
+.soundcard-skeleton {
+    aspect-ratio: 4 / 3;
 }
 
 // Reserves space so the page doesn't collapse and jump while a tab is swapped

@@ -27,42 +27,43 @@
 <div class="segment-content">
 
 <!-- Always mounted (just hidden) so the system info is already loaded when the Info tab is opened -->
-<div class="container" [hidden]="segment !== 'details'" *ngIf="deviceHost">
+<div class="gutter" [hidden]="segment !== 'details'" *ngIf="deviceHost">
   <app-hardware-info [host]="deviceHost"></app-hardware-info>
 </div>
 
 <ng-container *ngIf="segment === 'details'">
 
-  <div class=container>
+  <div class="gutter">
 
-    <ng-container *ngIf="client">
-      <div class="row justify-content-center align-items-center ion-text-center">
-        <div class="col-6 col-lg-3" *ngIf="client.host.arch">
-          <h2>{{client.host.arch}}</h2>
-          <p class="small-note">Architecture</p>
+    <section class="info-section" *ngIf="client">
+      <ion-list-header class="section-header"><ion-label>Snapcast Client</ion-label></ion-list-header>
+      <dl class="info-list">
+        <div class="info-row">
+          <dt>Connected</dt>
+          <dd>{{ client.connected ? 'Yes' : 'No' }}</dd>
         </div>
-        <div class="col-6 col-lg-3">
-          <h2>{{ client.config.volume.percent || 'N/A' }}%</h2>
-          <p class="small-note">Volume</p>
+        <div class="info-row">
+          <dt>Volume</dt>
+          <dd>{{ client.config.volume.percent ?? 'N/A' }}<span class="unit">%</span></dd>
         </div>
-        <div class="col-6 col-lg-3">
-          <h2>{{ client.config.volume.muted }}</h2>
-          <p class="small-note">Muted</p>
+        <div class="info-row">
+          <dt>Muted</dt>
+          <dd>{{ client.config.volume.muted ? 'Yes' : 'No' }}</dd>
         </div>
-        <div class="col-6 col-lg-3" *ngIf="client.config.latency">
-          <h2>{{ client.config.latency }} ms</h2>
-          <p class="small-note">Latency</p>
+        <div class="info-row" *ngIf="client.config.latency">
+          <dt>Latency</dt>
+          <dd>{{ client.config.latency }}<span class="unit">ms</span></dd>
         </div>
-        <div class="col-6 col-lg-3">
-          <h2>{{ client.connected }}</h2>
-          <p class="small-note">Connected</p>
+        <div class="info-row" *ngIf="client.host.arch">
+          <dt>Architecture</dt>
+          <dd>{{ client.host.arch }}</dd>
         </div>
-        <div class="col-6 col-lg-3" *ngIf="client.lastSeen">
-          <h2>{{ client.lastSeen.sec * 1000 | date : 'long' }}</h2>
-          <p class="small-note">Last Seen</p>
+        <div class="info-row" *ngIf="client.lastSeen">
+          <dt>Last seen</dt>
+          <dd>{{ client.lastSeen.sec * 1000 | date : 'medium' }}</dd>
         </div>
-      </div>
-    </ng-container>
+      </dl>
+    </section>
   </div>
 
 
@@ -88,144 +89,147 @@
 </ng-container>
 
 <ng-container *ngIf="segment === 'soundcard'">
+  <div class="gutter">
+    <section class="info-section">
+      <ion-list-header class="section-header"><ion-label>Soundcard</ion-label></ion-list-header>
 
-  <ion-card *ngIf="hardware.loading && !hardware.data">
-    <ion-card-content>
-      <ion-skeleton-text [animated]="true" style="width: 50%; height: 1.4rem;"></ion-skeleton-text>
-      <ion-skeleton-text [animated]="true" class="soundcard-img" style="width: 100%; height: 200px;"></ion-skeleton-text>
-      <ion-skeleton-text [animated]="true" style="width: 70%;"></ion-skeleton-text>
-      <ion-skeleton-text [animated]="true" style="width: 40%;"></ion-skeleton-text>
-    </ion-card-content>
-  </ion-card>
+      <ng-container *ngIf="hardware.loading && !hardware.data">
+        <ion-skeleton-text [animated]="true" class="soundcard-img soundcard-skeleton"></ion-skeleton-text>
+        <dl class="info-list">
+          <div class="info-row" *ngFor="let _ of [1, 2, 3]">
+            <dt><ion-skeleton-text [animated]="true" style="width: 5rem;"></ion-skeleton-text></dt>
+            <dd><ion-skeleton-text [animated]="true" style="width: 9rem;"></ion-skeleton-text></dd>
+          </div>
+        </dl>
+      </ng-container>
 
-  <ion-item *ngIf="hardware.error" lines="none" color="light">
-    <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>
-    <ion-label class="ion-text-wrap">
-      <h3>Soundcard info unavailable</h3>
-      <p>{{ hardware.error }}</p>
-    </ion-label>
-    <ion-button slot="end" fill="clear" size="small" (click)="loadHardware()">Retry</ion-button>
-  </ion-item>
+      <div class="setting-row" *ngIf="hardware.error && !hardware.data">
+        <div class="setting-text">
+          <span class="setting-title">Soundcard info unavailable</span>
+          <span class="setting-hint">{{ hardware.error }}</span>
+        </div>
+        <ion-button size="small" fill="outline" (click)="loadHardware()" [disabled]="hardware.loading">Retry</ion-button>
+      </div>
 
-  <ion-list *ngIf="hardware.data as hardwareStatus">
-    <ion-card>
-      <ion-label>
-        <h2>Soundcard Information</h2>
-        <hr />
-
-        <ng-container *ngIf="hardwareStatus.currentConfig as config; else noConfig">
-          <hr />
-          <ion-skeleton-text *ngIf="!soundcardImageLoaded" [animated]="true" class="soundcard-img"
-            style="width: 100%; height: 200px;"></ion-skeleton-text>
+      <ng-container *ngIf="hardware.data as hardwareStatus">
+        <ng-container *ngIf="hardwareStatus.currentConfig as config">
+          <ion-skeleton-text *ngIf="!soundcardImageLoaded" [animated]="true" class="soundcard-img soundcard-skeleton"></ion-skeleton-text>
           <img class="soundcard-img" [hidden]="!soundcardImageLoaded" [src]="'assets/soundcards/' + config.id + '.webp'"
-            #myImage (load)="soundcardImageLoaded = true"
-            (error)="myImage.src = 'assets/placeholder/audio_board_placeholder.webp'" />
-          <p>Name: {{ config.name }}</p>
-          <p>Id: {{ config.id }}</p>
+            #soundcardImage (load)="soundcardImageLoaded = true" [alt]="config.name"
+            (error)="soundcardImage.src = 'assets/placeholder/audio_board_placeholder.webp'" />
+
+          <dl class="info-list">
+            <div class="info-row">
+              <dt>Name</dt>
+              <dd>{{ config.name }}</dd>
+            </div>
+            <div class="info-row" *ngIf="hardwareStatus.detectedHardware as detected">
+              <dt>Detected</dt>
+              <dd>{{ hardwareStatus.isMatch ? 'Matches' : detected.name }}</dd>
+            </div>
+            <div class="info-row">
+              <dt>Output device</dt>
+              <dd>{{ config.camilla.device }}</dd>
+            </div>
+            <div class="info-row">
+              <dt>Format</dt>
+              <dd>{{ config.camilla.format }}<span class="unit" *ngIf="config.camilla.channels">{{ config.camilla.channels }} ch</span></dd>
+            </div>
+          </dl>
         </ng-container>
-        <ion-button expand="full" color="primary" (click)="openSoundcardPicker()">
-          <ion-icon name="create" slot="start"></ion-icon>
-          Choose Soundcard
-        </ion-button>
-        <ng-template #noConfig>
-          <p>No current configuration available.</p>
-        </ng-template>
 
-      </ion-label>
-    </ion-card>
-
-  </ion-list>
-  <ion-button *ngIf="!hardware.error" fill="clear" expand="full" color="primary" [disabled]="hardware.loading"
-    (click)="loadHardware()">
-    <u>Refresh Soundcard Info</u>
-  </ion-button>
+        <div class="setting-row">
+          <div class="setting-text">
+            <span class="setting-title">{{ hardwareStatus.currentConfig ? 'Change soundcard' : 'No soundcard set up' }}</span>
+            <span class="setting-hint">The device may restart to apply a new soundcard.</span>
+          </div>
+          <ion-button size="small" fill="outline" (click)="openSoundcardPicker()">Choose</ion-button>
+        </div>
+      </ng-container>
+    </section>
+  </div>
 </ng-container>
 
 <ng-container *ngIf="segment === 'settings'">
-  <ion-item>
-    <ion-label>
-      <h2>Device Settings</h2>
-      <p>Here you can manage your device settings, including Snapcast server status, speaker selection, and more.</p>
-    </ion-label>
-  </ion-item>
+  <div class="gutter">
 
-  <ion-item *ngIf="snapcast.loading && !snapcast.data">
-    <ion-label>
-      <h3><ion-skeleton-text [animated]="true" style="width: 40%;"></ion-skeleton-text></h3>
-      <p><ion-skeleton-text [animated]="true" style="width: 80%;"></ion-skeleton-text></p>
-      <p><ion-skeleton-text [animated]="true" style="width: 60%;"></ion-skeleton-text></p>
-    </ion-label>
-  </ion-item>
+    <section class="info-section">
+      <ion-list-header class="section-header"><ion-label>Snapcast Server</ion-label></ion-list-header>
 
-  <ion-item *ngIf="snapcast.error && !snapcast.data" lines="none" color="light">
-    <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>
-    <ion-label class="ion-text-wrap">
-      <h3>Snapcast status unavailable</h3>
-      <p>{{ snapcast.error }}</p>
-    </ion-label>
-  </ion-item>
+      <div class="setting-row" *ngIf="snapcast.loading && !snapcast.data">
+        <div class="setting-text">
+          <ion-skeleton-text [animated]="true" style="width: 10rem;"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" style="width: 14rem;"></ion-skeleton-text>
+        </div>
+      </div>
 
-  <ion-item *ngIf="snapcast.data as status">
-    <ion-label class="ion-text-wrap">
-      <h3>Snapcast Server Status</h3>
-      <ng-container *ngIf="status.active; else inactive">
-        <h3>Status: Active</h3>
-        <p>"Active" Means this device is currently configured to be your Beatnik / snapcast server.</p>
+      <div class="setting-row" *ngIf="snapcast.error && !snapcast.data">
+        <div class="setting-text">
+          <span class="setting-title">Status unavailable</span>
+          <span class="setting-hint">{{ snapcast.error }}</span>
+        </div>
+        <ion-button size="small" fill="outline" (click)="refreshSnapcastStatus()" [disabled]="snapcast.loading">Retry</ion-button>
+      </div>
+
+      <ng-container *ngIf="snapcast.data as status">
+        <div class="setting-row">
+          <div class="setting-text">
+            <span class="setting-title">Run Snapcast server</span>
+            <span class="setting-hint" *ngIf="status.active">On: this device is your Beatnik server. Speakers in your network play from it.</span>
+            <span class="setting-hint" *ngIf="!status.active">Off: this device is a speaker and connects to the server in your network.</span>
+          </div>
+          <ion-toggle [checked]="status.active" [disabled]="isLoading.enableSnapcast || isLoading.disableSnapcast"
+            (ionChange)="onSnapcastServerToggle($any($event))" aria-label="Run Snapcast server"></ion-toggle>
+        </div>
+        <div class="setting-row" *ngIf="status.active">
+          <div class="setting-text">
+            <span class="setting-title">Restart server</span>
+            <span class="setting-hint">Playback stops for a moment on all speakers.</span>
+          </div>
+          <ion-button size="small" fill="outline" (click)="restartSnapcastServer()" [disabled]="isLoading.restartSnapcast">
+            <ion-spinner *ngIf="isLoading.restartSnapcast" name="crescent"></ion-spinner>
+            <ng-container *ngIf="!isLoading.restartSnapcast">Restart</ng-container>
+          </ion-button>
+        </div>
       </ng-container>
-      <ng-template #inactive>
-        <h3>Status: Inactive</h3>
-        <p>"Inactive" Means this device is configured to be a Beatnik / snapcast client. Clients will automatically try
-          to connect to the server in your local Network.</p>
-      </ng-template>
-    </ion-label>
-  </ion-item>
+    </section>
 
-  <ion-item-divider>
-    <ion-label>Actions</ion-label>
-  </ion-item-divider>
+    <section class="info-section">
+      <ion-list-header class="section-header"><ion-label>Snapcast Client</ion-label></ion-list-header>
+      <div class="setting-row" *ngIf="client">
+        <div class="setting-text">
+          <span class="setting-title">Speakers</span>
+          <span class="setting-hint">Choose which speakers play together.</span>
+        </div>
+        <ion-button size="small" fill="outline" (click)="chooseSpeakers()">Choose</ion-button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title">Restart client</span>
+          <span class="setting-hint">Reconnects this speaker to the server.</span>
+        </div>
+        <ion-button size="small" fill="outline" (click)="restartSnapcastClient()" [disabled]="isLoading.restartSnapcastClient">
+          <ion-spinner *ngIf="isLoading.restartSnapcastClient" name="crescent"></ion-spinner>
+          <ng-container *ngIf="!isLoading.restartSnapcastClient">Restart</ng-container>
+        </ion-button>
+      </div>
+    </section>
 
-  <div class="ion-padding-horizontal ion-padding-bottom">
-    <ion-button expand="full" color="primary" (click)="refreshSnapcastStatus()" [disabled]="isLoading.refreshSnapcast">
-      <ion-spinner *ngIf="isLoading.refreshSnapcast" name="crescent" class="ion-margin-end"></ion-spinner>
-      Refresh Snapcast Server Status
-    </ion-button>
+    <section class="info-section">
+      <ion-list-header class="section-header"><ion-label>Device</ion-label></ion-list-header>
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title">Reboot device</span>
+          <span class="setting-hint">The device is offline for about a minute.</span>
+        </div>
+        <ion-button size="small" fill="outline" color="danger" (click)="confirmReboot()" [disabled]="isLoading.reboot">
+          <ion-spinner *ngIf="isLoading.reboot" name="crescent"></ion-spinner>
+          <ng-container *ngIf="!isLoading.reboot">Reboot</ng-container>
+        </ion-button>
+      </div>
+    </section>
 
-    <ng-container *ngIf="snapcast.data as status">
-      <ion-button expand="full" color="danger" (click)="disableSnapcastServer()"
-        [disabled]="isLoading.disableSnapcast || !status.active">
-        <ion-spinner *ngIf="isLoading.disableSnapcast" name="crescent" class="ion-margin-end"></ion-spinner>
-        Disable Snapcast Server
-      </ion-button>
-
-      <ion-button expand="full" color="secondary" (click)="enableSnapcastServer()"
-        [disabled]="isLoading.enableSnapcast || status.active">
-        <ion-spinner *ngIf="isLoading.enableSnapcast" name="crescent" class="ion-margin-end"></ion-spinner>
-        Enable Snapcast Server
-      </ion-button>
-
-      <ion-button expand="full" color="warning" (click)="restartSnapcastServer()"
-        [disabled]="isLoading.restartSnapcast || !status.active">
-        <ion-spinner *ngIf="isLoading.restartSnapcast" name="crescent" class="ion-margin-end"></ion-spinner>
-        Restart Snapcast Server
-      </ion-button>
-    </ng-container>
-
-    <ion-button expand="full" color="warning" (click)="restartSnapcastClient()"
-      [disabled]="isLoading.restartSnapcastClient">
-      <ion-spinner *ngIf="isLoading.restartSnapcastClient" name="crescent" class="ion-margin-end"></ion-spinner>
-      Restart Client
-    </ion-button>
-
-    <ion-button *ngIf="client" expand="full" color="primary" (click)="chooseSpeakers()">
-      Choose Speakers
-    </ion-button>
-
-    <ion-button expand="full" color="tertiary" (click)="rebootDevice()" [disabled]="isLoading.reboot">
-      <ion-spinner *ngIf="isLoading.reboot" name="crescent" class="ion-margin-end"></ion-spinner>
-      Reboot Device
-    </ion-button>
   </div>
-
 </ng-container>
 <ng-container *ngIf="segment === 'update'">
   <app-beatnik-device-update *ngIf="deviceHost" [host]="deviceHost" [lockHost]="true"></app-beatnik-device-update>
