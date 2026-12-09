@@ -1,6 +1,6 @@
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { BeatnikSystemService, SystemInfo } from 'src/app/services/beatnik-system.service';
-import { UpdateTarget } from 'src/app/services/beatnik-update.service';
+import { VersionInfo } from 'src/app/services/beatnik-update.service';
 
 // Last known info per host, shown immediately on re-open while a fresh copy is fetched
 const systemInfoCache = new Map<string, SystemInfo>();
@@ -17,12 +17,27 @@ export class HardwareInfoComponent implements OnChanges {
   systemInfo?: SystemInfo;
   loading = false;
   error = '';
-  skeletonItems = Array.from({ length: 8 });
-  targetLabels: Record<UpdateTarget, string> = {
+  skeletonItems = Array.from({ length: 5 });
+
+  // The API reports more components than the update targets (camilladsp, snapserver, …)
+  private readonly targetLabels: Record<string, string> = {
     bleno: 'Bleno',
     controller: 'Controller',
     api: 'API',
+    camilladsp: 'CamillaDSP',
+    'shairport-sync': 'Shairport Sync',
+    librespot: 'librespot',
+    snapserver: 'Snapserver',
+    snapclient: 'Snapclient',
   };
+
+  get installedVersions(): VersionInfo[] {
+    return (this.systemInfo?.versions ?? []).filter(version => version.installed);
+  }
+
+  targetLabel(target: string): string {
+    return this.targetLabels[target] ?? target;
+  }
 
   constructor(private beatnikSystemService: BeatnikSystemService) { }
 

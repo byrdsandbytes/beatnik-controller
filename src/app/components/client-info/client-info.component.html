@@ -35,34 +35,35 @@
 
   <div class=container>
 
-    <ng-container *ngIf="client">
-      <div class="row justify-content-center align-items-center ion-text-center">
-        <div class="col-6 col-lg-3" *ngIf="client.host.arch">
-          <h2>{{client.host.arch}}</h2>
-          <p class="small-note">Architecture</p>
+    <section class="info-section" *ngIf="client">
+      <ion-list-header class="section-header"><ion-label>Snapcast Client</ion-label></ion-list-header>
+      <dl class="info-list">
+        <div class="info-row">
+          <dt>Connected</dt>
+          <dd>{{ client.connected ? 'Yes' : 'No' }}</dd>
         </div>
-        <div class="col-6 col-lg-3">
-          <h2>{{ client.config.volume.percent || 'N/A' }}%</h2>
-          <p class="small-note">Volume</p>
+        <div class="info-row">
+          <dt>Volume</dt>
+          <dd>{{ client.config.volume.percent ?? 'N/A' }}<span class="unit">%</span></dd>
         </div>
-        <div class="col-6 col-lg-3">
-          <h2>{{ client.config.volume.muted }}</h2>
-          <p class="small-note">Muted</p>
+        <div class="info-row">
+          <dt>Muted</dt>
+          <dd>{{ client.config.volume.muted ? 'Yes' : 'No' }}</dd>
         </div>
-        <div class="col-6 col-lg-3" *ngIf="client.config.latency">
-          <h2>{{ client.config.latency }} ms</h2>
-          <p class="small-note">Latency</p>
+        <div class="info-row" *ngIf="client.config.latency">
+          <dt>Latency</dt>
+          <dd>{{ client.config.latency }}<span class="unit">ms</span></dd>
         </div>
-        <div class="col-6 col-lg-3">
-          <h2>{{ client.connected }}</h2>
-          <p class="small-note">Connected</p>
+        <div class="info-row" *ngIf="client.host.arch">
+          <dt>Architecture</dt>
+          <dd>{{ client.host.arch }}</dd>
         </div>
-        <div class="col-6 col-lg-3" *ngIf="client.lastSeen">
-          <h2>{{ client.lastSeen.sec * 1000 | date : 'long' }}</h2>
-          <p class="small-note">Last Seen</p>
+        <div class="info-row" *ngIf="client.lastSeen">
+          <dt>Last seen</dt>
+          <dd>{{ client.lastSeen.sec * 1000 | date : 'medium' }}</dd>
         </div>
-      </div>
-    </ng-container>
+      </dl>
+    </section>
   </div>
 
 

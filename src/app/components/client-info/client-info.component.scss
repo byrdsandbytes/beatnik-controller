@@ -1,3 +1,7 @@
+@use '../../../theme/info-list';
+
+@include info-list.info-list;
+
 ion-card {
     box-shadow: none;
 }
