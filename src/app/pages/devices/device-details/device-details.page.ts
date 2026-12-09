@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Speaker } from 'src/app/model/speaker.model';
-import { ModalController } from '@ionic/angular';
+import { ModalController, RefresherCustomEvent } from '@ionic/angular';
 import { ChooseSpeakersComponent } from 'src/app/components/choose-speakers/choose-speakers.component';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom, timeout } from 'rxjs';
+import { ClientInfoComponent } from 'src/app/components/client-info/client-info.component';
 import { Client, Group, SnapCastServerStatusResponse, Stream } from 'src/app/model/snapcast.model';
 import { CoverDataService } from 'src/app/services/cover-data.service';
 import { SnapcastService } from 'src/app/services/snapcast.service';
@@ -23,6 +24,7 @@ export class DeviceDetailsPage implements OnInit {
 
   serverState?: Observable<SnapCastServerStatusResponse>;
   selectedClient: Client;
+  @ViewChild(ClientInfoComponent) clientInfo?: ClientInfoComponent;
   speakerData: Speaker[] = [];
 
 
@@ -172,7 +174,13 @@ export class DeviceDetailsPage implements OnInit {
     this.coverDateService.onCoverImageError(event);
   }
 
-
-
-
+  // Pull-to-refresh: the Snapcast state and whatever the device info tab shows
+  async handleRefresh(event: RefresherCustomEvent) {
+    await Promise.all([
+      firstValueFrom(this.snapcastService.refreshState().pipe(timeout(5000)))
+        .catch(err => console.error('Failed to refresh Snapcast state', err)),
+      this.clientInfo?.refresh(),
+    ]);
+    event.target.complete();
+  }
 }

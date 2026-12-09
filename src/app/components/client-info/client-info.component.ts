@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Preferences } from '@capacitor/preferences';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
@@ -8,6 +8,7 @@ import { Client } from 'src/app/model/snapcast.model';
 import { BeatnikHardwareService, HardwareStatus } from 'src/app/services/beatnik-hardware.service';
 import { BeatnikSnapcastService, SnapcastActionResponse } from 'src/app/services/beatnik-snapcast.service';
 import { HostAddressService } from 'src/app/services/host-address.service';
+import { HardwareInfoComponent } from '../hardware-info/hardware-info.component';
 import { ChooseSpeakersComponent } from '../choose-speakers/choose-speakers.component';
 import { SoundcardPickerComponent } from '../soundcard-picker/soundcard-picker.component';
 
@@ -39,6 +40,8 @@ export class ClientInfoComponent implements OnChanges {
   @Input() client?: Client;
   // IP or hostname of the device; enough on its own to use everything except the Snapcast-only parts
   @Input() host?: string;
+
+  @ViewChild(HardwareInfoComponent) hardwareInfo?: HardwareInfoComponent;
 
   segment: Segment = 'camilla-dsp';
   deviceHost = '';
@@ -74,6 +77,28 @@ export class ClientInfoComponent implements OnChanges {
   onSegmentChange(event: CustomEvent) {
     this.segment = event.detail.value as Segment;
     this.loadSegmentData();
+    // The system info is preloaded in the background; fetch a fresh copy whenever the tab is opened
+    if (this.segment === 'details') {
+      this.hardwareInfo?.load();
+    }
+  }
+
+  // Pull-to-refresh of the hosting page: reloads what the visible tab shows
+  async refresh(): Promise<void> {
+    if (!this.deviceHost) {
+      return;
+    }
+    switch (this.segment) {
+      case 'details':
+        await this.hardwareInfo?.load();
+        break;
+      case 'soundcard':
+        await this.loadHardware();
+        break;
+      case 'settings':
+        await this.refreshSnapcastStatus(true);
+        break;
+    }
   }
 
   // Resolves the device address and resets everything that depends on it, but only when it actually changed
