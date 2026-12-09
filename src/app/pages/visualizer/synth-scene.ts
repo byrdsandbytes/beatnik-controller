@@ -20,6 +20,8 @@ export interface SynthTrack {
   artist: string;
   title: string;
   album: string;
+  /** Cover image (data or http URL), if the stream has one. Used by Vinyl for its colours. */
+  art?: string;
 }
 
 const PINK = '255, 79, 216';

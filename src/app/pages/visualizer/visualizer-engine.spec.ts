@@ -124,7 +124,7 @@ describe('visualizer engine', () => {
 
     it('renders every scene, also mid-crossfade, without errors', () => {
       let now = 16;
-      for (const scene of ['vu', 'lava', 'waves', 'synth', 'rails'] as const) {
+      for (const scene of ['vu', 'lava', 'waves', 'vinyl', 'synth', 'rails'] as const) {
         engine.scene = scene;
         engine.setLevels(realisticSample(now / 1000), now);
         expect(() => { engine.frame(now); engine.frame(now + SCENE_FADE_MS / 2); engine.frame(now + SCENE_FADE_MS); }).not.toThrow();

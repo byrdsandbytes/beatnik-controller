@@ -1,6 +1,7 @@
 import { SignalLevels } from 'src/app/model/camilla-dsp.model';
 import { RailsScene } from './rails-scene';
 import { SynthScene, SynthTrack } from './synth-scene';
+import { VinylScene } from './vinyl-scene';
 
 /**
  * Calm, level-driven visuals in the Beatnik style: a 60s/70s poster palette on the app's charcoal,
@@ -16,15 +17,15 @@ import { SynthScene, SynthTrack } from './synth-scene';
  * so quiet music stays calmer than loud music and silence stays still).
  */
 
-export type VisualizerScene = 'vu' | 'lava' | 'waves' | 'synth' | 'rails';
+export type VisualizerScene = 'vu' | 'lava' | 'waves' | 'vinyl' | 'synth' | 'rails';
 /** VU first: the default scene. */
-export const VISUALIZER_SCENES: VisualizerScene[] = ['vu', 'lava', 'waves', 'synth', 'rails'];
+export const VISUALIZER_SCENES: VisualizerScene[] = ['vu', 'lava', 'waves', 'vinyl', 'synth', 'rails'];
 /** Scenes that paint the whole screen themselves (no motion-blur trail). */
-const FULL_FRAME_SCENES: VisualizerScene[] = ['synth', 'rails'];
+const FULL_FRAME_SCENES: VisualizerScene[] = ['vinyl', 'synth', 'rails'];
 /** Scenes without the cream beat ripples (they show beats their own way). */
-const NO_RIPPLE_SCENES: VisualizerScene[] = ['vu', 'synth', 'rails'];
+const NO_RIPPLE_SCENES: VisualizerScene[] = ['vu', 'vinyl', 'synth', 'rails'];
 /** Scenes that set the song in their own type (no caption). */
-const OWN_TYPE_SCENES: VisualizerScene[] = ['synth'];
+const OWN_TYPE_SCENES: VisualizerScene[] = ['vinyl', 'synth'];
 
 /** Beatnik / hippie poster palette (on charcoal). Same colours as the theme: --ion-color-mustard, -orange, -rust, -olive, -teal, -light. */
 export const BEATNIK_PALETTE = ['#e8a33d', '#d9622b', '#b5452f', '#7a8a3c', '#2f7f78', '#f5f3e8'];
@@ -150,8 +151,10 @@ export class VisualizerEngine {
   readonly rails = new RailsScene();
   /** The 80s synthwave scene (grid floor, neon horizon). */
   readonly synth = new SynthScene();
+  /** A record spinning on a turntable, the artist on its label. */
+  readonly vinyl = new VinylScene();
 
-  /** The song playing in the room (null: none). Synth shows it poster style, the other scenes as a caption. */
+  /** The song playing in the room (null: none). Synth shows it poster style, Vinyl on the record's label, the other scenes as a caption. */
   private track: SynthTrack | null = null;
   /** The caption, rendered once per song and size. */
   private caption: HTMLCanvasElement | null = null;
@@ -184,6 +187,7 @@ export class VisualizerEngine {
   setTrack(track: SynthTrack | null): void {
     this.track = track?.title ? track : null;
     this.synth.setTrack(this.track);
+    this.vinyl.setTrack(this.track);
   }
 
 
@@ -242,7 +246,7 @@ export class VisualizerEngine {
 
     // Background: soft motion blur; during a scene change the old picture fades out slowly.
     // (Rails paints the whole screen itself, so it only needs this while crossfading.)
-    const trail = { vu: 1, lava: 0.22, waves: 0.35, synth: 1, rails: 1 }[this.currentScene];
+    const trail = { vu: 1, lava: 0.22, waves: 0.35, vinyl: 1, synth: 1, rails: 1 }[this.currentScene];
     ctx.globalCompositeOperation = 'source-over';
     // How much of the previous frame is cleared this frame (1 for scenes that paint everything themselves)
     let cleared = 1;
@@ -260,6 +264,12 @@ export class VisualizerEngine {
       case 'waves': this.drawWaves(); break;
       case 'vu':
         break; // the meters are the app's VU meter components, laid over the canvas by the page
+      case 'vinyl': {
+        const input = { level: this.level, left: this.energy.left, right: this.energy.right, time: this.time, calm: this.calm };
+        this.vinyl.update(dt, input);
+        this.vinyl.draw(ctx, this.width, this.height, now, input);
+        break;
+      }
       case 'synth': {
         const input = { level: this.level, left: this.energy.left, right: this.energy.right, time: this.time, calm: this.calm };
         this.synth.update(dt, input);
