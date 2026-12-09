@@ -41,14 +41,14 @@
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content pullingIcon="chevron-down-outline"></ion-refresher-content>
   </ion-refresher>
-  <ng-container class="container">
-    <ion-header collapse="condense">
-      <ion-toolbar>
-        <ng-container *ngIf="group">
-          <ion-title size="large">{{ group.name}}</ion-title>
-        </ng-container>
-      </ion-toolbar>
-    </ion-header>
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ng-container *ngIf="group">
+        <ion-title size="large">{{ group.name}}</ion-title>
+      </ng-container>
+    </ion-toolbar>
+  </ion-header>
+  <div class="page-column">
     <ng-container>
       <ng-container *ngIf="serverState | async as state">
         <div class="row justify-content-center">
@@ -107,10 +107,10 @@
           </ion-item>
       </ng-container>
     </ng-container>
-  </ng-container>
 
   <div *ngIf="group">
     <app-client-info [client]="selectedClient"></app-client-info>
+  </div>
   </div>
   <ng-template #noState>
     <ion-text color="danger">No server state available</ion-text>

@@ -2,6 +2,16 @@
 
 @include info-list.info-list;
 
+// One horizontal inset for every tab: 16px, like Ionic's cards and items
+.gutter {
+    padding-inline: 16px;
+}
+
+// Settings actions: full-width buttons on the 16px gutter (no extra button margin)
+.actions ion-button {
+    margin-inline: 0;
+}
+
 ion-card {
     box-shadow: none;
 }

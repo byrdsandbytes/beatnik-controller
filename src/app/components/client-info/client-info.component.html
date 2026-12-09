@@ -27,13 +27,13 @@
 <div class="segment-content">
 
 <!-- Always mounted (just hidden) so the system info is already loaded when the Info tab is opened -->
-<div class="container" [hidden]="segment !== 'details'" *ngIf="deviceHost">
+<div class="gutter" [hidden]="segment !== 'details'" *ngIf="deviceHost">
   <app-hardware-info [host]="deviceHost"></app-hardware-info>
 </div>
 
 <ng-container *ngIf="segment === 'details'">
 
-  <div class=container>
+  <div class="gutter">
 
     <section class="info-section" *ngIf="client">
       <ion-list-header class="section-header"><ion-label>Snapcast Client</ion-label></ion-list-header>
@@ -185,7 +185,7 @@
     <ion-label>Actions</ion-label>
   </ion-item-divider>
 
-  <div class="ion-padding-horizontal ion-padding-bottom">
+  <div class="actions ion-padding-horizontal ion-padding-bottom">
     <ion-button expand="full" color="primary" (click)="refreshSnapcastStatus()" [disabled]="isLoading.refreshSnapcast">
       <ion-spinner *ngIf="isLoading.refreshSnapcast" name="crescent" class="ion-margin-end"></ion-spinner>
       Refresh Snapcast Server Status
