@@ -51,10 +51,33 @@ export class TabsPage implements OnInit, AfterViewInit {
       backdropBreakpoint: 0.75,
 
     });
+    this.preventBackgroundScrollWhileDragging(modal);
     await modal.present();
     this.isModalOpen = true;
   }
 
+
+  /**
+   * Android: Ionic's sheet gesture listens passively, so the browser still starts a native
+   * scroll while the sheet is dragged. Below the backdrop breakpoint ion-modal has
+   * pointer-events: none, and Chrome chains that scroll to the page behind the sheet.
+   * Cancelling touchmove stops the native scroll; Ionic's gesture still gets the events.
+   * At the top breakpoint the sheet's own content is scrollable, so we leave it alone there.
+   */
+  private preventBackgroundScrollWhileDragging(modal: HTMLIonModalElement) {
+    const maxBreakpoint = Math.max(...(modal.breakpoints ?? [1]));
+    let currentBreakpoint = modal.initialBreakpoint ?? maxBreakpoint;
+
+    modal.addEventListener('ionBreakpointDidChange', (ev: Event) => {
+      currentBreakpoint = (ev as CustomEvent<{ breakpoint: number }>).detail.breakpoint;
+    });
+
+    modal.addEventListener('touchmove', (ev: TouchEvent) => {
+      if (currentBreakpoint < maxBreakpoint && ev.cancelable) {
+        ev.preventDefault();
+      }
+    }, { passive: false });
+  }
 
   async closePlayerModalToInitialBreakpoint() {
     const modal = await this.modalController.getTop();
