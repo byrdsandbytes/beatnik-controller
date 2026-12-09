@@ -8,15 +8,12 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <div class="container">
-    <ion-header collapse="condense">
-      <ion-toolbar>
-        <ion-title size="large">Server Status</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <div class="ion-margin">
-      <app-snapcast-status ></app-snapcast-status>
-
-    </div>
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Server Status</ion-title>
+    </ion-toolbar>
+  </ion-header>
+  <div class="page-column">
+    <app-snapcast-status></app-snapcast-status>
   </div>
 </ion-content>
