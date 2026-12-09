@@ -258,6 +258,17 @@ export class ClientInfoComponent implements OnChanges {
     }
   }
 
+  // The toggle shows the device's state: after the request (or a failure) it is set back to what the device reports
+  async onSnapcastServerToggle(event: CustomEvent<{ checked: boolean }>) {
+    const toggle = event.target as HTMLIonToggleElement;
+    const enable = event.detail.checked;
+    if (enable === !!this.snapcast.data?.active) {
+      return;
+    }
+    await (enable ? this.enableSnapcastServer() : this.disableSnapcastServer());
+    toggle.checked = !!this.snapcast.data?.active;
+  }
+
   enableSnapcastServer() {
     return this.setSnapcastServer('enableSnapcast', 'Snapcast Server Enabled', 'Failed to Enable Snapcast');
   }
@@ -313,6 +324,18 @@ export class ClientInfoComponent implements OnChanges {
   }
 
   // ---- Device ----
+
+  async confirmReboot() {
+    const alert = await this.alertController.create({
+      header: 'Reboot device?',
+      message: 'Playback on this device stops and it is offline for about a minute.',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Reboot', role: 'destructive', handler: () => { this.rebootDevice(); } }
+      ]
+    });
+    await alert.present();
+  }
 
   rebootDevice() {
     return this.triggerReboot(this.deviceHost, 'Failed to Reboot Device', 'danger');

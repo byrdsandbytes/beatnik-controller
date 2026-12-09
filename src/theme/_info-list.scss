@@ -48,6 +48,40 @@
     }
   }
 
+  // A setting: title and a one-line hint on the left, one control (toggle, button) on the right
+  //   <div class="setting-row"><div class="setting-text"><span class="setting-title">…</span>
+  //   <span class="setting-hint">…</span></div><ion-toggle>…</ion-toggle></div>
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
+
+    ion-button {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+  }
+
+  .setting-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .setting-title {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .setting-hint {
+    font-size: 0.8rem;
+    color: var(--ion-color-medium);
+  }
+
   // Two columns of rows on wide screens
   @media (min-width: 992px) {
     .info-list {
