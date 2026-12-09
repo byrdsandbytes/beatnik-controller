@@ -9,6 +9,7 @@ import { BeatnikHardwareService, HardwareStatus } from 'src/app/services/beatnik
 import { BeatnikSnapcastService, SnapcastActionResponse } from 'src/app/services/beatnik-snapcast.service';
 import { HostAddressService } from 'src/app/services/host-address.service';
 import { HardwareInfoComponent } from '../hardware-info/hardware-info.component';
+import { BeatnikDeviceUpdateComponent } from '../beatnik-device-update/beatnik-device-update.component';
 import { ChooseSpeakersComponent } from '../choose-speakers/choose-speakers.component';
 import { SoundcardPickerComponent } from '../soundcard-picker/soundcard-picker.component';
 
@@ -42,6 +43,7 @@ export class ClientInfoComponent implements OnChanges {
   @Input() host?: string;
 
   @ViewChild(HardwareInfoComponent) hardwareInfo?: HardwareInfoComponent;
+  @ViewChild(BeatnikDeviceUpdateComponent) deviceUpdate?: BeatnikDeviceUpdateComponent;
 
   segment: Segment = 'camilla-dsp';
   deviceHost = '';
@@ -97,6 +99,9 @@ export class ClientInfoComponent implements OnChanges {
         break;
       case 'settings':
         await this.refreshSnapcastStatus(true);
+        break;
+      case 'update':
+        await this.deviceUpdate?.refresh();
         break;
     }
   }

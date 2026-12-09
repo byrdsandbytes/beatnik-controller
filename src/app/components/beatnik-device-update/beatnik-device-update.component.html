@@ -1,89 +1,73 @@
-<ion-list-header color="light">
-  <ion-label>Update</ion-label>
-  <ion-toggle class="expert-toggle" [checked]="expert" (ionChange)="toggleExpert()">Expert</ion-toggle>
-</ion-list-header>
+<!-- Simple: one status row with the one action that matters -->
+<section class="info-section">
+  <ion-list-header class="section-header"><ion-label>Update</ion-label></ion-list-header>
 
-<ion-card *ngIf="!expert" color="primary" class="mx-3 my-3">
-  <ion-item color="primary" lines="none">
-    <ion-icon slot="start" [name]="simpleIcon" color="light"></ion-icon>
-    <ion-label class="ion-text-wrap">
-      <h2>{{ simpleTitle }}</h2>
-      <p>{{ simpleSubtitle }}</p>
-    </ion-label>
-  </ion-item>
-
-  <ion-progress-bar *ngIf="overview?.busy || offline" type="indeterminate" color="light"></ion-progress-bar>
-
-  <ion-item *ngIf="error" color="primary" lines="none">
-    <ion-note color="light" class="ion-text-wrap">{{ error }}</ion-note>
-  </ion-item>
-
-  <div class="ion-padding">
-    <ion-button expand="block" color="light" [disabled]="!overview || overview.busy || offline" (click)="start('all')">
-      {{ overview?.busy ? 'Updating…' : 'Update now' }}
-    </ion-button>
-    <ion-button expand="block" fill="clear" color="light" size="small" [disabled]="overview?.busy || offline"
-      (click)="refresh()">
-      Check again
+  <div class="setting-row">
+    <div class="setting-text">
+      <span class="setting-title" [class.danger]="error || failed">{{ simpleTitle }}</span>
+      <span class="setting-hint">{{ simpleSubtitle }}</span>
+    </div>
+    <ion-button size="small" [disabled]="!overview || overview.busy || offline" (click)="start('all')">
+      <ion-spinner *ngIf="overview?.busy || offline" name="crescent"></ion-spinner>
+      <ng-container *ngIf="!(overview?.busy || offline)">Update</ng-container>
     </ion-button>
   </div>
-</ion-card>
+  <ion-progress-bar *ngIf="overview?.busy || offline" type="indeterminate"></ion-progress-bar>
+  <p class="status-note" *ngIf="message">{{ message }}</p>
+  <p class="status-note danger" *ngIf="error && expert">{{ error }}</p>
+
+  <div class="setting-row">
+    <div class="setting-text">
+      <span class="setting-title">Expert mode</span>
+      <span class="setting-hint">Update parts one by one and see the logs.</span>
+    </div>
+    <ion-toggle [checked]="expert" (ionChange)="toggleExpert()" aria-label="Expert mode"></ion-toggle>
+  </div>
+</section>
 
 <ng-container *ngIf="expert">
-  <ion-card color="primary" class="mx-3 my-3">
-    <ion-item color="primary">
-      <ion-input label="Host" labelPlacement="stacked" [(ngModel)]="host" [readonly]="lockHost"></ion-input>
-    </ion-item>
-
-    <ion-item *ngIf="error" color="primary" lines="none">
-      <ion-note color="light" class="ion-text-wrap">{{ error }}</ion-note>
-    </ion-item>
-    <ion-item *ngIf="message" color="primary" lines="none">
-      <ion-note color="light" class="ion-text-wrap">{{ message }}</ion-note>
-    </ion-item>
-    <ion-item *ngIf="offline" color="primary" lines="none">
-      <ion-note color="light" class="ion-text-wrap">API is restarting, waiting for it to come back…</ion-note>
-    </ion-item>
-
-    <div class="ion-padding">
-      <ion-button size="small" fill="outline" color="light" (click)="refresh()">Refresh</ion-button>
-      <ng-container *ngIf="overview">
-        <ion-button *ngFor="let t of targets" size="small" color="light" [disabled]="overview.busy" (click)="start(t)">
-          Update {{ t }}
-        </ion-button>
-      </ng-container>
+  <section class="info-section" *ngIf="!lockHost">
+    <ion-list-header class="section-header"><ion-label>Device</ion-label></ion-list-header>
+    <div class="setting-row">
+      <ion-input label="Host" [(ngModel)]="host" class="host-input"></ion-input>
+      <ion-button size="small" fill="outline" (click)="refresh()">Check</ion-button>
     </div>
-  </ion-card>
+  </section>
 
-  <ion-card *ngIf="overview" color="primary" class="mx-3 my-3">
-    <ion-card-header class="pb-1">
-      <ion-card-subtitle>{{ overview.busy ? 'Update running…' : 'Idle' }}</ion-card-subtitle>
-    </ion-card-header>
-    <ion-item *ngFor="let s of overview.targets" color="primary">
-      <ion-label class="ion-text-wrap">
-        <h3>{{ s.target }}</h3>
-        <p *ngIf="s.message">{{ s.message }}</p>
-        <p *ngIf="s.startedAt">Started {{ s.startedAt }}</p>
-        <p *ngIf="s.finishedAt">Finished {{ s.finishedAt }}</p>
-        <pre *ngIf="s.output" class="output">{{ s.output }}</pre>
-      </ion-label>
-      <ion-note slot="end" color="light">{{ s.state }}</ion-note>
-    </ion-item>
-  </ion-card>
+  <section class="info-section" *ngIf="overview">
+    <ion-list-header class="section-header"><ion-label>Components</ion-label></ion-list-header>
+    <div class="component" *ngFor="let status of overview.targets">
+      <div class="setting-row">
+        <div class="setting-text">
+          <span class="setting-title">{{ label(status.target) }}
+            <span class="state" [class.danger]="status.state === 'failed'">{{ status.state }}</span>
+          </span>
+          <span class="setting-hint" *ngIf="status.message">{{ status.message }}</span>
+          <span class="setting-hint" *ngIf="status.finishedAt; else started">Finished {{ status.finishedAt | date:'medium' }}</span>
+          <ng-template #started>
+            <span class="setting-hint" *ngIf="status.startedAt">Started {{ status.startedAt | date:'medium' }}</span>
+          </ng-template>
+        </div>
+        <ion-button size="small" fill="outline" [disabled]="overview.busy || offline" (click)="start(status.target)">Update</ion-button>
+      </div>
+      <details *ngIf="status.output" class="log">
+        <summary>Log</summary>
+        <pre>{{ status.output }}</pre>
+      </details>
+    </div>
+  </section>
 
-  <ion-card *ngIf="versions.length" color="primary" class="mx-3 my-3">
-    <ion-card-header class="pb-1">
-      <ion-card-subtitle>Installed versions</ion-card-subtitle>
-    </ion-card-header>
-    <ion-item *ngFor="let version of versions" color="primary">
-      <ion-label class="ion-text-wrap">
-        <h3>{{ version.target }}</h3>
-        <p *ngIf="version.image">{{ version.image }}</p>
-        <p *ngIf="version.imageId">{{ version.imageId }}</p>
-      </ion-label>
-      <ion-note slot="end" color="light">
-        {{ version.installed ? (version.version || 'unknown') : 'not installed' }}
-      </ion-note>
-    </ion-item>
-  </ion-card>
+  <section class="info-section" *ngIf="versions.length">
+    <ion-list-header class="section-header"><ion-label>Installed Versions</ion-label></ion-list-header>
+    <dl class="info-list">
+      <div class="info-row" *ngFor="let version of versions">
+        <dt>{{ label(version.target) }}</dt>
+        <dd>
+          {{ version.installed ? (version.version || 'unknown') : 'not installed' }}
+          <span class="image" *ngIf="version.image">{{ version.image }}</span>
+          <span class="image" *ngIf="version.imageId">{{ version.imageId }}</span>
+        </dd>
+      </div>
+    </dl>
+  </section>
 </ng-container>

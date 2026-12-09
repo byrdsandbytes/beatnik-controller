@@ -1,10 +1,67 @@
-.expert-toggle {
-  width: auto;
-  font-size: 0.75rem;
-  padding-right: 16px;
+@use '../../../theme/info-list';
+
+@include info-list.info-list;
+
+// Brings its own 16px inset: used inside the device page and on the standalone update page
+:host {
+  display: block;
+  padding-inline: 16px;
 }
 
-.output {
-  white-space: pre-wrap;
+.danger {
+  color: var(--ion-color-danger);
+}
+
+.status-note {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--ion-color-medium);
+}
+
+.state {
+  margin-left: 8px;
   font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ion-color-medium);
+}
+
+.host-input {
+  flex: 1;
+  font-size: 0.9rem;
+}
+
+.image {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--ion-color-medium);
+}
+
+// Update log, collapsed by default
+.log {
+  padding: 0 0 12px;
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08);
+
+  summary {
+    cursor: pointer;
+    font-size: 0.75rem;
+    color: var(--ion-color-medium);
+  }
+
+  pre {
+    margin: 8px 0 0;
+    padding: 8px;
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-size: 0.7rem;
+    background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.05);
+  }
+}
+
+// The log belongs to its row: no divider between them
+.component:has(.log) .setting-row {
+  border-bottom: 0;
 }

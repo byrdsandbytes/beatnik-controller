@@ -1,10 +1,11 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import {
   BeatnikUpdateService,
   UpdateOverview,
   UpdateTarget,
   VersionInfo,
+  componentLabel,
 } from 'src/app/services/beatnik-update.service';
 
 @Component({
@@ -17,7 +18,6 @@ export class BeatnikDeviceUpdateComponent implements OnInit, OnDestroy {
   // Host/IP of the device to update; when omitted the host serving the app is used and can be edited in expert mode
   @Input() host = window.location.hostname || 'localhost';
   @Input() lockHost = false;
-  targets: (UpdateTarget | 'all')[] = ['bleno', 'controller', 'api', 'all'];
   overview?: UpdateOverview;
   versions: VersionInfo[] = [];
   offline = false;
@@ -37,7 +37,9 @@ export class BeatnikDeviceUpdateComponent implements OnInit, OnDestroy {
     localStorage.setItem('beatnik-update-expert', String(this.expert));
   }
 
-  private get failed(): boolean {
+  readonly label = componentLabel;
+
+  get failed(): boolean {
     return !!this.overview?.targets.some((t) => t.state === 'failed');
   }
 
@@ -72,16 +74,17 @@ export class BeatnikDeviceUpdateComponent implements OnInit, OnDestroy {
     this.pollSub?.unsubscribe();
   }
 
-  refresh() {
+  // Resolves when both requests are done (also on error), so a pull-to-refresh can complete
+  async refresh(): Promise<void> {
     this.error = undefined;
-    this.updateService.getStatus(this.host).subscribe({
-      next: (o) => (this.overview = o),
-      error: (e) => (this.error = this.describe(e)),
-    });
-    this.updateService.getVersions(this.host).subscribe({
-      next: (response) => (this.versions = response.versions),
-      error: (e) => (this.error = this.describe(e)),
-    });
+    await Promise.all([
+      firstValueFrom(this.updateService.getStatus(this.host))
+        .then((o) => (this.overview = o))
+        .catch((e) => (this.error = this.describe(e))),
+      firstValueFrom(this.updateService.getVersions(this.host))
+        .then((response) => (this.versions = response.versions))
+        .catch((e) => (this.error = this.describe(e))),
+    ]);
   }
 
   start(target: UpdateTarget | 'all') {

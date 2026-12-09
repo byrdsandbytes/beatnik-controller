@@ -89,57 +89,65 @@
 </ng-container>
 
 <ng-container *ngIf="segment === 'soundcard'">
+  <div class="gutter">
+    <section class="info-section">
+      <ion-list-header class="section-header"><ion-label>Soundcard</ion-label></ion-list-header>
 
-  <ion-card *ngIf="hardware.loading && !hardware.data">
-    <ion-card-content>
-      <ion-skeleton-text [animated]="true" style="width: 50%; height: 1.4rem;"></ion-skeleton-text>
-      <ion-skeleton-text [animated]="true" class="soundcard-img" style="width: 100%; height: 200px;"></ion-skeleton-text>
-      <ion-skeleton-text [animated]="true" style="width: 70%;"></ion-skeleton-text>
-      <ion-skeleton-text [animated]="true" style="width: 40%;"></ion-skeleton-text>
-    </ion-card-content>
-  </ion-card>
+      <ng-container *ngIf="hardware.loading && !hardware.data">
+        <ion-skeleton-text [animated]="true" class="soundcard-img soundcard-skeleton"></ion-skeleton-text>
+        <dl class="info-list">
+          <div class="info-row" *ngFor="let _ of [1, 2, 3]">
+            <dt><ion-skeleton-text [animated]="true" style="width: 5rem;"></ion-skeleton-text></dt>
+            <dd><ion-skeleton-text [animated]="true" style="width: 9rem;"></ion-skeleton-text></dd>
+          </div>
+        </dl>
+      </ng-container>
 
-  <ion-item *ngIf="hardware.error" lines="none" color="light">
-    <ion-icon slot="start" name="information-circle-outline" color="medium"></ion-icon>
-    <ion-label class="ion-text-wrap">
-      <h3>Soundcard info unavailable</h3>
-      <p>{{ hardware.error }}</p>
-    </ion-label>
-    <ion-button slot="end" fill="clear" size="small" (click)="loadHardware()">Retry</ion-button>
-  </ion-item>
+      <div class="setting-row" *ngIf="hardware.error && !hardware.data">
+        <div class="setting-text">
+          <span class="setting-title">Soundcard info unavailable</span>
+          <span class="setting-hint">{{ hardware.error }}</span>
+        </div>
+        <ion-button size="small" fill="outline" (click)="loadHardware()" [disabled]="hardware.loading">Retry</ion-button>
+      </div>
 
-  <ion-list *ngIf="hardware.data as hardwareStatus">
-    <ion-card>
-      <ion-label>
-        <h2>Soundcard Information</h2>
-        <hr />
-
-        <ng-container *ngIf="hardwareStatus.currentConfig as config; else noConfig">
-          <hr />
-          <ion-skeleton-text *ngIf="!soundcardImageLoaded" [animated]="true" class="soundcard-img"
-            style="width: 100%; height: 200px;"></ion-skeleton-text>
+      <ng-container *ngIf="hardware.data as hardwareStatus">
+        <ng-container *ngIf="hardwareStatus.currentConfig as config">
+          <ion-skeleton-text *ngIf="!soundcardImageLoaded" [animated]="true" class="soundcard-img soundcard-skeleton"></ion-skeleton-text>
           <img class="soundcard-img" [hidden]="!soundcardImageLoaded" [src]="'assets/soundcards/' + config.id + '.webp'"
-            #myImage (load)="soundcardImageLoaded = true"
-            (error)="myImage.src = 'assets/placeholder/audio_board_placeholder.webp'" />
-          <p>Name: {{ config.name }}</p>
-          <p>Id: {{ config.id }}</p>
+            #soundcardImage (load)="soundcardImageLoaded = true" [alt]="config.name"
+            (error)="soundcardImage.src = 'assets/placeholder/audio_board_placeholder.webp'" />
+
+          <dl class="info-list">
+            <div class="info-row">
+              <dt>Name</dt>
+              <dd>{{ config.name }}</dd>
+            </div>
+            <div class="info-row" *ngIf="hardwareStatus.detectedHardware as detected">
+              <dt>Detected</dt>
+              <dd>{{ hardwareStatus.isMatch ? 'Matches' : detected.name }}</dd>
+            </div>
+            <div class="info-row">
+              <dt>Output device</dt>
+              <dd>{{ config.camilla.device }}</dd>
+            </div>
+            <div class="info-row">
+              <dt>Format</dt>
+              <dd>{{ config.camilla.format }}<span class="unit" *ngIf="config.camilla.channels">{{ config.camilla.channels }} ch</span></dd>
+            </div>
+          </dl>
         </ng-container>
-        <ion-button expand="full" color="primary" (click)="openSoundcardPicker()">
-          <ion-icon name="create" slot="start"></ion-icon>
-          Choose Soundcard
-        </ion-button>
-        <ng-template #noConfig>
-          <p>No current configuration available.</p>
-        </ng-template>
 
-      </ion-label>
-    </ion-card>
-
-  </ion-list>
-  <ion-button *ngIf="!hardware.error" fill="clear" expand="full" color="primary" [disabled]="hardware.loading"
-    (click)="loadHardware()">
-    <u>Refresh Soundcard Info</u>
-  </ion-button>
+        <div class="setting-row">
+          <div class="setting-text">
+            <span class="setting-title">{{ hardwareStatus.currentConfig ? 'Change soundcard' : 'No soundcard set up' }}</span>
+            <span class="setting-hint">The device may restart to apply a new soundcard.</span>
+          </div>
+          <ion-button size="small" fill="outline" (click)="openSoundcardPicker()">Choose</ion-button>
+        </div>
+      </ng-container>
+    </section>
+  </div>
 </ng-container>
 
 <ng-container *ngIf="segment === 'settings'">
