@@ -162,6 +162,7 @@ export class DemoBeatnikApi {
         signalLevel: -48 - (seed % 15),
         noiseLevel: -92,
       },
+      versions: this.versions().versions,
     };
   }
 

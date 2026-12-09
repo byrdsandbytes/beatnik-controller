@@ -1,5 +1,6 @@
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { BeatnikSystemService, SystemInfo } from 'src/app/services/beatnik-system.service';
+import { UpdateTarget } from 'src/app/services/beatnik-update.service';
 
 // Last known info per host, shown immediately on re-open while a fresh copy is fetched
 const systemInfoCache = new Map<string, SystemInfo>();
@@ -17,6 +18,11 @@ export class HardwareInfoComponent implements OnChanges {
   loading = false;
   error = '';
   skeletonItems = Array.from({ length: 8 });
+  targetLabels: Record<UpdateTarget, string> = {
+    bleno: 'Bleno',
+    controller: 'Controller',
+    api: 'API',
+  };
 
   constructor(private beatnikSystemService: BeatnikSystemService) { }
 

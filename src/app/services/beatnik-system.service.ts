@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { VersionInfo } from './beatnik-update.service';
 
 export interface NetworkQuality {
   interface: string;
@@ -23,6 +24,7 @@ export interface SystemInfo {
   storageType: string | null;
   model: string;
   networkQuality: NetworkQuality | null;
+  versions?: VersionInfo[]; // Same as GET /api/update/versions; missing on older APIs
 }
 
 export type LedCommand =
