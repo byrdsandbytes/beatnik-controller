@@ -17,7 +17,7 @@ What the script fakes, so no hardware is needed and real devices on the LAN are 
 | Interface | Source of the fake data |
 |-----------|-------------------------|
 | Snapcast JSON-RPC (`ws://…:1780`) | `src/assets/mock/json/server-state.json` (also used by the app's demo mode) |
-| Beatnik API (`http://…:3000/api/…`): system info, updates, hardware, CamillaDSP configs | [scripts/screenshot-mocks.mjs](../scripts/screenshot-mocks.mjs) |
+| Beatnik API (`http://…:4410/api/…`, legacy port 3000): system info, updates, hardware, CamillaDSP configs | [scripts/screenshot-mocks.mjs](../scripts/screenshot-mocks.mjs) |
 | CamillaDSP WebSocket (`ws://…:1234`): Bass/Treble filters, stereo mixer, compressor with soft clip, live levels | [scripts/screenshot-mocks.mjs](../scripts/screenshot-mocks.mjs) |
 | mDNS discovery (`window.mDNS` bridge of `@byrds/capacitor-mdns`) | [scripts/screenshot-mocks.mjs](../scripts/screenshot-mocks.mjs) |
 | Preferences (username, server URL, presets) | `PREFERENCES` in [scripts/screenshots.mjs](../scripts/screenshots.mjs) |

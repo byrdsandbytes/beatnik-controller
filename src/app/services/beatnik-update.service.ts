@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, timer } from 'rxjs';
 import { catchError, switchMap, takeWhile } from 'rxjs/operators';
+import { BeatnikApiService } from './beatnik-api.service';
 
 export type UpdateTarget = 'bleno' | 'controller' | 'api';
 export type UpdateState = 'idle' | 'running' | 'success' | 'failed';
@@ -63,24 +64,20 @@ export interface StartUpdateResponse {
   providedIn: 'root'
 })
 export class BeatnikUpdateService {
-  constructor(private http: HttpClient) {}
-
-  private getApiUrl(host: string): string {
-    return `http://${host}:3000/api/update`;
-  }
+  constructor(private http: HttpClient, private api: BeatnikApiService) {}
 
   /**
    * Get the state of the last update for every target
    */
   getStatus(host: string): Observable<UpdateOverview> {
-    return this.http.get<UpdateOverview>(`${this.getApiUrl(host)}/status`);
+    return this.api.request(host, api => this.http.get<UpdateOverview>(`${api}/update/status`));
   }
 
   /**
    * Get installed version information for every update target
    */
   getVersions(host: string): Observable<VersionsResponse> {
-    return this.http.get<VersionsResponse>(`${this.getApiUrl(host)}/versions`);
+    return this.api.request(host, api => this.http.get<VersionsResponse>(`${api}/update/versions`));
   }
 
   /**
@@ -91,7 +88,7 @@ export class BeatnikUpdateService {
    * Responds with 409 if another update is already running.
    */
   update(target: UpdateTarget | 'all', host: string): Observable<StartUpdateResponse> {
-    return this.http.post<StartUpdateResponse>(`${this.getApiUrl(host)}/${target}`, {});
+    return this.api.request(host, api => this.http.post<StartUpdateResponse>(`${api}/update/${target}`, {}));
   }
 
   /**

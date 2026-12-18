@@ -3,9 +3,10 @@ import type { HardwareStatus, HatProfile } from '../beatnik-hardware.service';
 import type { SnapcastStatus } from '../beatnik-snapcast.service';
 import type { SystemInfo } from '../beatnik-system.service';
 import type { UpdateOverview, UpdateTarget, VersionsResponse } from '../beatnik-update.service';
+import { BEATNIK_API_PORTS } from '../beatnik-api.service';
 
 /**
- * In-memory stand-in for the Beatnik API (`http://<host>:3000/api/...`) used in demo mode.
+ * In-memory stand-in for the Beatnik API (`http://<host>:<port>/api/...`, see BEATNIK_API_PORTS) used in demo mode.
  * Every host gets its own demo device; changes (soundcard, default configs, snapcast on/off)
  * are kept for the session so the UI reacts like it would with a real device.
  */
@@ -35,12 +36,15 @@ function hatProfile(id: string): HatProfile {
   return profile as HatProfile;
 }
 
+/** Matches a Beatnik API URL on any port the app tries: `[1]` is the host, `[2]` the path below `/api/`. */
+const API_URL_PATTERN = new RegExp(`^https?://([^/]+):(?:${BEATNIK_API_PORTS.join('|')})/api/([^?#]*)`);
+
 export class DemoBeatnikApi {
   private readonly devices = new Map<string, DemoDevice>();
 
   /** Handles one request; `null` if the URL is not a Beatnik API URL. */
   handle(method: string, url: string, body: unknown): DemoApiResponse | null {
-    const match = /^https?:\/\/([^/]+):3000\/api\/([^?#]*)/.exec(url);
+    const match = API_URL_PATTERN.exec(url);
     if (!match) {
       return null;
     }

@@ -5,7 +5,7 @@
  *
  * No hardware needed: Playwright fakes every device interface the app talks to:
  *   - Snapcast JSON-RPC (ws :1780) from src/assets/mock/json/server-state.json
- *   - Beatnik API (http :3000), CamillaDSP (ws :1234) and mDNS from ./screenshot-mocks.mjs
+ *   - Beatnik API (http :4410, legacy :3000), CamillaDSP (ws :1234) and mDNS from ./screenshot-mocks.mjs
  * All other traffic off localhost is blocked. Presets and settings are seeded into localStorage.
  *
  * Usage:
@@ -24,7 +24,7 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BEATNIK_API, BEATNIK_API_OK, MDNS_SERVICES, camillaReply } from './screenshot-mocks.mjs';
+import { BEATNIK_API, BEATNIK_API_OK, BEATNIK_API_PORTS, MDNS_SERVICES, camillaReply } from './screenshot-mocks.mjs';
 
 const MOCK_STATE = 'src/assets/mock/json/server-state.json';
 
@@ -406,14 +406,14 @@ async function main() {
     },
   );
 
-  // Beatnik API on port 3000 (any host, including localhost) is answered from mocks;
+  // Beatnik API on its ports (any host, including localhost) is answered from mocks;
   // every other request off localhost is blocked so real LAN devices are never touched.
   await context.route(
-    (url) => url.port === '3000' || !isLocal(url),
+    (url) => BEATNIK_API_PORTS.has(url.port) || !isLocal(url),
     (route) => {
       const req = route.request();
       const url = new URL(req.url());
-      if (url.port !== '3000') return route.abort();
+      if (!BEATNIK_API_PORTS.has(url.port)) return route.abort();
       const cors = {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',

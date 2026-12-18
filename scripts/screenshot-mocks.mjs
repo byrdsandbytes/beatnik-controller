@@ -2,7 +2,7 @@
  * Fake device data for scripts/screenshots.mjs.
  *
  * Shapes follow the app's service types:
- *   - Beatnik API (http://<host>:3000/api/...): src/app/services/beatnik-*.service.ts
+ *   - Beatnik API (http://<host>:4410/api/..., legacy port 3000): src/app/services/beatnik-*.service.ts
  *   - CamillaDSP websocket (ws://<host>:1234): src/app/services/camilla-dsp.service.ts
  *   - mDNS (window.mDNS bridge of @byrds/capacitor-mdns)
  */
@@ -26,6 +26,9 @@ const CAMILLA_CONFIGS = [
   'beatnik_night_mode.yml',
   'living_room_room_correction.yml',
 ];
+
+/** Ports the app tries for the Beatnik API (see src/app/services/beatnik-api.service.ts). */
+export const BEATNIK_API_PORTS = new Set(['4410', '3000']);
 
 /** Responses keyed by `METHOD /api/...` path. */
 export const BEATNIK_API = {
@@ -178,9 +181,9 @@ export const MDNS_SERVICES = {
     service('_snapcast._tcp.', 'Snapcast', 'beatnik-server', '192.168.1.150', 1704),
   ],
   '_beatnik._tcp.': [
-    service('_beatnik._tcp.', 'beatnik-server', 'beatnik-server', '192.168.1.150', 3000),
-    service('_beatnik._tcp.', 'beatnik-livingroom', 'beatnik-livingroom', '192.168.1.151', 3000),
-    service('_beatnik._tcp.', 'beatnik-kitchen', 'beatnik-kitchen', '192.168.1.152', 3000),
-    service('_beatnik._tcp.', 'beatnik-terrace-l', 'beatnik-terrace-l', '192.168.1.154', 3000),
+    service('_beatnik._tcp.', 'beatnik-server', 'beatnik-server', '192.168.1.150', 4410),
+    service('_beatnik._tcp.', 'beatnik-livingroom', 'beatnik-livingroom', '192.168.1.151', 4410),
+    service('_beatnik._tcp.', 'beatnik-kitchen', 'beatnik-kitchen', '192.168.1.152', 4410),
+    service('_beatnik._tcp.', 'beatnik-terrace-l', 'beatnik-terrace-l', '192.168.1.154', 4410),
   ],
 };

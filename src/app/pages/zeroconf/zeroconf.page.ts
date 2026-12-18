@@ -6,6 +6,7 @@ import { mDNS, MdnsDiscoverResult, MdnsService } from '@byrds/capacitor-mdns';
 import { PluginListenerHandle } from '@capacitor/core';
 import { CapMdnsService } from 'src/app/services/cap-mdns.service';
 import { HouseholdService } from 'src/app/services/household.service';
+import { BeatnikApiService } from 'src/app/services/beatnik-api.service';
 
 @Component({
   selector: 'app-zeroconf',
@@ -26,6 +27,7 @@ export class ZeroconfPage implements OnInit, OnDestroy {
   constructor(
     private alertController: AlertController,
     private capMdnsService: CapMdnsService,
+    private beatnikApiService: BeatnikApiService,
     private ngZone: NgZone,
     private householdService: HouseholdService
   ) {}
@@ -108,6 +110,7 @@ export class ZeroconfPage implements OnInit, OnDestroy {
         this.upsertService(this.snapcastmdnsResults?.services || [], service)
       );
     } else if (this.isServiceType(service.type, this.SERVICE_BEATNIK)) {
+      this.beatnikApiService.rememberService(service);
       this.beatnikmdnsResults = this.toDiscoverResult(
         this.upsertService(this.beatnikmdnsResults?.services || [], service)
       );

@@ -14,6 +14,7 @@ import { UserPreference } from 'src/app/enum/user-preference.enum';
 import { MdnsDiscoverResult, MdnsService } from '@byrds/capacitor-mdns';
 import { CapMdnsService } from 'src/app/services/cap-mdns.service';
 import { HouseholdService } from 'src/app/services/household.service';
+import { BeatnikApiService } from 'src/app/services/beatnik-api.service';
 
 
 @Component({
@@ -66,6 +67,7 @@ export class SetupServerPage implements OnInit {
     private router: Router,
     private loadingController: LoadingController,
     private capMdnsService: CapMdnsService,
+    private beatnikApiService: BeatnikApiService,
     private householdService: HouseholdService
   ) {
     // this.services$ = this.zeroconf.services$;
@@ -156,6 +158,7 @@ export class SetupServerPage implements OnInit {
       console.log('Discovered Snapcast services:', this.snapcastmdnsResults);
       this.beatnikmdnsResults = await this.capMdnsService.discover({ type: this.SERVICE_BEATNIK, timeout: 5000 });
       console.log('Discovered Beatnik services:', this.beatnikmdnsResults);
+      this.beatnikmdnsResults.services.forEach(service => this.beatnikApiService.rememberService(service));
       this.isScanning = false;
     }
     catch (error) {

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { BeatnikApiService } from './beatnik-api.service';
 
 // Interfaces matching the API types
 export interface HatProfile {
@@ -53,48 +54,44 @@ export interface SetCamillaDefaultConfigResponse {
 })
 export class BeatnikHardwareService {
 
-  constructor(private http: HttpClient) {}
-
-  private getApiUrl(host: string): string {
-    return `http://${host}:3000/api/hardware`;
-  }
+  constructor(private http: HttpClient, private api: BeatnikApiService) {}
 
   /**
    * Get a list of all supported HATs
    */
   getHats(host: string): Observable<HatProfile[]> {
-    return this.http.get<HatProfile[]>(`${this.getApiUrl(host)}/hats`);
+    return this.api.request(host, api => this.http.get<HatProfile[]>(`${api}/hardware/hats`));
   }
 
   /**
    * Get the current system status (configured vs detected hardware)
    */
   getStatus(host: string): Observable<HardwareStatus> {
-    return this.http.get<HardwareStatus>(`${this.getApiUrl(host)}/status`);
+    return this.api.request(host, api => this.http.get<HardwareStatus>(`${api}/hardware/status`));
   }
 
   /**
    * Get all available CamillaDSP config files
    */
   getCamillaConfigs(host: string): Observable<CamillaConfigListResponse> {
-    return this.http.get<CamillaConfigListResponse>(`${this.getApiUrl(host)}/camilla/configs`);
+    return this.api.request(host, api => this.http.get<CamillaConfigListResponse>(`${api}/hardware/camilla/configs`));
   }
 
   /**
    * Get the active default CamillaDSP config file
    */
   getDefaultCamillaConfig(host: string): Observable<CamillaDefaultConfigResponse> {
-    return this.http.get<CamillaDefaultConfigResponse>(`${this.getApiUrl(host)}/camilla/configs/default`);
+    return this.api.request(host, api => this.http.get<CamillaDefaultConfigResponse>(`${api}/hardware/camilla/configs/default`));
   }
 
   /**
    * Set the default CamillaDSP config file
    */
   setDefaultCamillaConfig(fileName: string, host: string): Observable<SetCamillaDefaultConfigResponse> {
-    return this.http.put<SetCamillaDefaultConfigResponse>(
-      `${this.getApiUrl(host)}/camilla/configs/default`,
+    return this.api.request(host, api => this.http.put<SetCamillaDefaultConfigResponse>(
+      `${api}/hardware/camilla/configs/default`,
       { fileName } satisfies SetCamillaDefaultConfigRequest
-    );
+    ));
   }
 
   // Line in (preamp CamillaDSP instance). These calls fail if no preamp is set up.
@@ -103,24 +100,24 @@ export class BeatnikHardwareService {
    * List the available line-in (preamp) configs
    */
   getLineInConfigs(host: string): Observable<CamillaConfigListResponse> {
-    return this.http.get<CamillaConfigListResponse>(`${this.getApiUrl(host)}/camilla/preamp/configs`);
+    return this.api.request(host, api => this.http.get<CamillaConfigListResponse>(`${api}/hardware/camilla/preamp/configs`));
   }
 
   /**
    * Get the active line-in (preamp) config
    */
   getLineInDefaultConfig(host: string): Observable<CamillaDefaultConfigResponse> {
-    return this.http.get<CamillaDefaultConfigResponse>(`${this.getApiUrl(host)}/camilla/preamp/configs/default`);
+    return this.api.request(host, api => this.http.get<CamillaDefaultConfigResponse>(`${api}/hardware/camilla/preamp/configs/default`));
   }
 
   /**
    * Set the active line-in (preamp) config (restarts the preamp CamillaDSP service)
    */
   setLineInDefaultConfig(fileName: string, host: string): Observable<SetCamillaDefaultConfigResponse> {
-    return this.http.put<SetCamillaDefaultConfigResponse>(
-      `${this.getApiUrl(host)}/camilla/preamp/configs/default`,
+    return this.api.request(host, api => this.http.put<SetCamillaDefaultConfigResponse>(
+      `${api}/hardware/camilla/preamp/configs/default`,
       { fileName } satisfies SetCamillaDefaultConfigRequest
-    );
+    ));
   }
 
   /**
@@ -128,13 +125,13 @@ export class BeatnikHardwareService {
    * This will update config.txt and the playback CamillaDSP config
    */
   applyConfiguration(hatId: string, host: string): Observable<ApplyResponse> {
-    return this.http.post<ApplyResponse>(`${this.getApiUrl(host)}/apply`, { hatId });
+    return this.api.request(host, api => this.http.post<ApplyResponse>(`${api}/hardware/apply`, { hatId }));
   }
 
   /**
    * Trigger a system reboot
    */
   reboot(host: string): Observable<void> {
-    return this.http.post<void>(`${this.getApiUrl(host)}/reboot`, {});
+    return this.api.request(host, api => this.http.post<void>(`${api}/hardware/reboot`, {}));
   }
 }
