@@ -4,12 +4,16 @@ import { Observable, of, timer } from 'rxjs';
 import { catchError, switchMap, takeWhile } from 'rxjs/operators';
 import { BeatnikApiService } from './beatnik-api.service';
 
-export type UpdateTarget = 'bleno' | 'controller' | 'api';
+export type UpdateTarget = 'bleno' | 'controller' | 'api' | 'raspotify';
 export type UpdateState = 'idle' | 'running' | 'success' | 'failed';
+
+// Reported by /versions only, these cannot be updated through the API
+export type ComponentTarget = 'camilladsp' | 'shairport-sync' | 'librespot' | 'snapserver' | 'snapclient';
 
 export interface UpdateStatus {
   target: UpdateTarget;
   state: UpdateState;
+  prerelease?: boolean; // bleno and api only: whether pre-releases were considered
   startedAt?: string;
   finishedAt?: string;
   message?: string;
@@ -22,11 +26,12 @@ export interface UpdateOverview {
 }
 
 export interface VersionInfo {
-  target: UpdateTarget;
+  target: UpdateTarget | ComponentTarget;
   installed: boolean;
   version: string | null;
-  image?: string;
-  imageId?: string;
+  updatable?: boolean; // True for bleno, controller, api and raspotify; missing on older APIs
+  image?: string; // Controller only
+  imageId?: string; // Controller only
 }
 
 // Display names for update targets and the other components the API reports versions for
@@ -34,6 +39,7 @@ const COMPONENT_LABELS: Record<string, string> = {
   bleno: 'Bleno',
   controller: 'Controller',
   api: 'API',
+  raspotify: 'Raspotify',
   camilladsp: 'CamillaDSP',
   'shairport-sync': 'Shairport Sync',
   librespot: 'librespot',
@@ -58,6 +64,16 @@ export interface StartUpdateResponse {
   success: boolean;
   message: string;
   targets: UpdateTarget[];
+  prerelease?: boolean; // Echo of the request option; missing on older APIs
+}
+
+export interface UpdateOptions {
+  /**
+   * Also consider GitHub pre-releases for 'bleno' and 'api'. Every build is published as a
+   * pre-release first and promoted manually; by default only promoted releases are installed.
+   * Ignored by 'controller' and 'raspotify'.
+   */
+  prerelease?: boolean;
 }
 
 @Injectable({
@@ -83,12 +99,17 @@ export class BeatnikUpdateService {
   /**
    * Start an update (returns immediately, the update runs in the background).
    * - 'bleno' and 'api' install the latest .deb release with apt (404 if the package is not installed).
+   *   If the installed version is already the latest, the status message says so.
    * - 'controller' pulls the latest Docker image.
-   * - 'all' runs bleno, controller and api in that order; it stops at the first failure.
+   * - 'raspotify' upgrades the raspotify package from its apt repository (404 if the package is not installed).
+   * - 'all' runs bleno, controller, raspotify and api in that order; it stops at the first failure.
    * Responds with 409 if another update is already running.
+   * With { prerelease: true } the Debian package targets also install pre-releases (beta channel).
+   * If the installed version is newer than the chosen release, nothing is installed (no downgrade).
    */
-  update(target: UpdateTarget | 'all', host: string): Observable<StartUpdateResponse> {
-    return this.api.request(host, api => this.http.post<StartUpdateResponse>(`${api}/update/${target}`, {}));
+  update(target: UpdateTarget | 'all', host: string, options: UpdateOptions = {}): Observable<StartUpdateResponse> {
+    const params = options.prerelease ? { prerelease: 'true' } : {};
+    return this.api.request(host, api => this.http.post<StartUpdateResponse>(`${api}/update/${target}`, {}, { params }));
   }
 
   /**

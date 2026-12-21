@@ -24,6 +24,8 @@ export class BeatnikDeviceUpdateComponent implements OnInit, OnDestroy {
   error?: string;
   message?: string;
   expert = localStorage.getItem('beatnik-update-expert') === 'true';
+  // Beta channel: also install GitHub pre-releases of Bleno and the API
+  prerelease = localStorage.getItem('beatnik-update-prerelease') === 'true';
   private pollSub?: Subscription;
 
   constructor(private updateService: BeatnikUpdateService) {}
@@ -35,6 +37,11 @@ export class BeatnikDeviceUpdateComponent implements OnInit, OnDestroy {
   toggleExpert() {
     this.expert = !this.expert;
     localStorage.setItem('beatnik-update-expert', String(this.expert));
+  }
+
+  togglePrerelease() {
+    this.prerelease = !this.prerelease;
+    localStorage.setItem('beatnik-update-prerelease', String(this.prerelease));
   }
 
   readonly label = componentLabel;
@@ -67,7 +74,7 @@ export class BeatnikDeviceUpdateComponent implements OnInit, OnDestroy {
     if (this.offline) return 'This takes a moment. Please keep this screen open.';
     if (this.overview?.busy) return 'Please keep this screen open.';
     if (this.failed) return 'Try again, or open Expert mode for details.';
-    return 'Install the latest version of everything.';
+    return this.prerelease ? 'Install the latest pre-release of everything.' : 'Install the latest version of everything.';
   }
 
   ngOnDestroy() {
@@ -90,7 +97,7 @@ export class BeatnikDeviceUpdateComponent implements OnInit, OnDestroy {
   start(target: UpdateTarget | 'all') {
     this.error = undefined;
     this.message = undefined;
-    this.updateService.update(target, this.host).subscribe({
+    this.updateService.update(target, this.host, { prerelease: this.prerelease }).subscribe({
       next: (res) => {
         this.message = res.message;
         this.poll();

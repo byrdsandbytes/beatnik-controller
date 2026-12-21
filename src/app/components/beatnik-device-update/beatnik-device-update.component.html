@@ -23,6 +23,14 @@
     </div>
     <ion-toggle [checked]="expert" (ionChange)="toggleExpert()" aria-label="Expert mode"></ion-toggle>
   </div>
+
+  <div class="setting-row" *ngIf="expert">
+    <div class="setting-text">
+      <span class="setting-title">Pre-releases</span>
+      <span class="setting-hint">Beta channel: also install builds that are not promoted yet. Applies to Bleno and the API.</span>
+    </div>
+    <ion-toggle [checked]="prerelease" (ionChange)="togglePrerelease()" aria-label="Pre-releases"></ion-toggle>
+  </div>
 </section>
 
 <ng-container *ngIf="expert">
@@ -41,6 +49,7 @@
         <div class="setting-text">
           <span class="setting-title">{{ label(status.target) }}
             <span class="state" [class.danger]="status.state === 'failed'">{{ status.state }}</span>
+            <span class="state" *ngIf="status.prerelease">pre-release</span>
           </span>
           <span class="setting-hint" *ngIf="status.message">{{ status.message }}</span>
           <span class="setting-hint" *ngIf="status.finishedAt; else started">Finished {{ status.finishedAt | date:'medium' }}</span>

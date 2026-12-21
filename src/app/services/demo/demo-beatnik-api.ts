@@ -2,7 +2,7 @@ import { SUPPORTED_HATS } from 'src/app/constant/hat.constant';
 import type { HardwareStatus, HatProfile } from '../beatnik-hardware.service';
 import type { SnapcastStatus } from '../beatnik-snapcast.service';
 import type { SystemInfo } from '../beatnik-system.service';
-import type { UpdateOverview, UpdateTarget, VersionsResponse } from '../beatnik-update.service';
+import type { UpdateOverview, UpdateStatus, UpdateTarget, VersionsResponse } from '../beatnik-update.service';
 import { BEATNIK_API_PORTS } from '../beatnik-api.service';
 
 /**
@@ -23,6 +23,7 @@ const NOTE = 'Demo mode: nothing was changed on a real device.';
 
 interface DemoDevice {
   hatId: string;
+  prerelease: boolean; // Whether the last update included pre-releases
   playbackConfig: string;
   preampConfig: string | null;
   snapserverActive: boolean;
@@ -39,6 +40,9 @@ function hatProfile(id: string): HatProfile {
 /** Matches a Beatnik API URL on any port the app tries: `[1]` is the host, `[2]` the path below `/api/`. */
 const API_URL_PATTERN = new RegExp(`^https?://([^/]+):(?:${BEATNIK_API_PORTS.join('|')})/api/([^?#]*)`);
 
+/** Order in which an 'all' update runs */
+const UPDATE_TARGETS: readonly UpdateTarget[] = ['bleno', 'controller', 'raspotify', 'api'];
+
 export class DemoBeatnikApi {
   private readonly devices = new Map<string, DemoDevice>();
 
@@ -50,6 +54,7 @@ export class DemoBeatnikApi {
     }
     const host = match[1];
     const path = match[2].replace(/\/+$/, '');
+    const query = new URLSearchParams(url.split('?')[1] ?? '');
     const device = this.device(host);
     const verb = method.toUpperCase();
     const ok = (payload: unknown): DemoApiResponse => ({ status: 200, body: payload });
@@ -102,14 +107,16 @@ export class DemoBeatnikApi {
 
       // --- updates ---
       case 'GET update/status':
-        return ok(this.updateStatus());
+        return ok(this.updateStatus(device));
       case 'GET update/versions':
         return ok(this.versions());
     }
-    const update = /^update\/(bleno|controller|api|all)$/.exec(path);
+    const update = /^update\/(bleno|controller|api|raspotify|all)$/.exec(path);
     if (verb === 'POST' && update) {
-      const targets: UpdateTarget[] = update[1] === 'all' ? ['bleno', 'controller', 'api'] : [update[1] as UpdateTarget];
-      return ok({ success: true, message: `${NOTE} Everything is already up to date.`, targets });
+      const targets: UpdateTarget[] = update[1] === 'all' ? [...UPDATE_TARGETS] : [update[1] as UpdateTarget];
+      const prerelease = query.get('prerelease') === 'true';
+      device.prerelease = prerelease;
+      return ok({ success: true, message: `${NOTE} Everything is already up to date.`, targets, prerelease });
     }
     return { status: 404, body: { error: `Demo mode: ${verb} /api/${path} is not simulated.` } };
   }
@@ -121,6 +128,7 @@ export class DemoBeatnikApi {
       const seed = hostSeed(host);
       device = {
         hatId: hats[seed % hats.length],
+        prerelease: false,
         playbackConfig: DEMO_PLAYBACK_CONFIGS[seed % DEMO_PLAYBACK_CONFIGS.length],
         preampConfig: seed % 3 === 0 ? DEMO_PREAMP_CONFIGS[0] : null,
         snapserverActive: seed % 4 === 0,
@@ -174,12 +182,14 @@ export class DemoBeatnikApi {
     return { active: device.snapserverActive, enabled: device.snapserverEnabled };
   }
 
-  private updateStatus(): UpdateOverview {
+  private updateStatus(device: DemoDevice): UpdateOverview {
     const finishedAt = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
     return {
       busy: false,
-      targets: (['bleno', 'controller', 'api'] as UpdateTarget[]).map(target => ({
+      targets: UPDATE_TARGETS.map((target): UpdateStatus => ({
         target, state: 'success', finishedAt, message: 'Up to date (demo)',
+        // Only the Debian packages from GitHub have a pre-release channel
+        ...(target === 'bleno' || target === 'api' ? { prerelease: device.prerelease } : {}),
       })),
     };
   }
@@ -187,9 +197,12 @@ export class DemoBeatnikApi {
   private versions(): VersionsResponse {
     return {
       versions: [
-        { target: 'bleno', installed: true, version: '1.4.2' },
-        { target: 'controller', installed: true, version: '0.9.0' },
-        { target: 'api', installed: true, version: '2.3.1' },
+        { target: 'bleno', installed: true, version: '1.4.2', updatable: true },
+        { target: 'controller', installed: true, version: '0.9.0', updatable: true },
+        { target: 'api', installed: true, version: '2.3.1', updatable: true },
+        { target: 'raspotify', installed: true, version: '0.45.0', updatable: true },
+        { target: 'snapserver', installed: true, version: '0.31.0', updatable: false },
+        { target: 'snapclient', installed: true, version: '0.31.0', updatable: false },
       ],
     };
   }

@@ -55,16 +55,18 @@ export const BEATNIK_API = {
   'GET /api/update/status': {
     busy: false,
     targets: [
-      { target: 'bleno', state: 'idle' },
+      { target: 'bleno', state: 'idle', prerelease: false },
       { target: 'controller', state: 'success', startedAt: ago(61), finishedAt: ago(59), message: 'Updated to 0.8.2' },
-      { target: 'api', state: 'idle' },
+      { target: 'raspotify', state: 'idle' },
+      { target: 'api', state: 'idle', prerelease: false },
     ],
   },
   'GET /api/update/versions': {
     versions: [
-      { target: 'bleno', installed: true, version: '0.4.1', image: 'ghcr.io/byrdsandbytes/beatnik-bleno:latest', imageId: 'sha256:4f2a9c1e7b3d' },
-      { target: 'controller', installed: true, version: '0.8.2', image: 'ghcr.io/byrdsandbytes/beatnik-controller:latest', imageId: 'sha256:9b81d0e44a6c' },
-      { target: 'api', installed: true, version: '0.6.0', image: 'ghcr.io/byrdsandbytes/beatnik-api:latest', imageId: 'sha256:c03e5f7a12d8' },
+      { target: 'bleno', installed: true, version: '0.4.1', updatable: true },
+      { target: 'controller', installed: true, version: '0.8.2', updatable: true, image: 'ghcr.io/byrdsandbytes/beatnik-controller:latest', imageId: 'sha256:9b81d0e44a6c' },
+      { target: 'api', installed: true, version: '0.6.0', updatable: true },
+      { target: 'raspotify', installed: true, version: '0.45.0', updatable: true },
     ],
   },
   'GET /api/snapcast/status': { active: true, enabled: true },
