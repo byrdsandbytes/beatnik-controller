@@ -20,18 +20,10 @@ export class PlayerToolbarComponent implements OnInit, OnChanges, OnDestroy {
 
   private subscriptions = new Subscription();
 
-  // Make sure it's this device that changes the volume. If multiple devices are connected, we want to avoid conflicts.
+  // While a volume knob is dragged, server updates don't move it (they lag behind the finger).
+  // The track itself isn't tappable (see .volume-range in the SCSS): the volume only changes by dragging the knob.
   private draggingClients = new Map<string, boolean>();
-  private lastDragEndTimes = new Map<string, number>();
   private optimisticVolumes = new Map<string, number>();
-  private readonly VOLUME_COOLDOWN_MS = 5000;
-
-  // Guard against accidental volume jumps: ion-range jumps to wherever the track is tapped
-  // (or where a drag starts). We only accept gestures that start on/near the knob.
-  // A gesture is 'pending' until its first value arrives, then 'accepted' or 'rejected'.
-  private gestureStates = new Map<string, 'pending' | 'accepted' | 'rejected'>();
-  private gestureStartValues = new Map<string, number>();
-  private readonly KNOB_GRAB_TOLERANCE = 8; // in volume percent
 
 
 
@@ -53,18 +45,14 @@ export class PlayerToolbarComponent implements OnInit, OnChanges, OnDestroy {
 
         modifiedState.server.groups.forEach((group: Group) => {
           group.clients.forEach((client: Client) => {
-            const isDragging = this.draggingClients.get(client.id);
-            const lastDragEnd = this.lastDragEndTimes.get(client.id) || 0;
-            const inCooldown = (Date.now() - lastDragEnd) < this.VOLUME_COOLDOWN_MS;
-
-            if (isDragging || inCooldown) {
+            if (this.draggingClients.get(client.id)) {
               // Retain optimistic volume to prevent jumping backward
               const optVol = this.optimisticVolumes.get(client.id);
               if (optVol !== undefined) {
                 client.config.volume.percent = optVol;
               }
             } else {
-              // Store the definitive server truth if we are out of cooldown
+              // Not dragging: the server's value
               this.optimisticVolumes.set(client.id, client.config.volume.percent);
             }
           });
@@ -105,21 +93,6 @@ export class PlayerToolbarComponent implements OnInit, OnChanges, OnDestroy {
     if (isNaN(newVolume)) {
       console.error('PlayerToolbarComponent: Volume value is not a number:', event);
       return;
-    }
-
-    // Step 1b: Only accept gestures that started on the knob (no tap-to-jump).
-    const gestureState = this.gestureStates.get(client.id);
-    if (gestureState === 'rejected') {
-      return;
-    }
-    if (gestureState === 'pending') {
-      const startValue = this.gestureStartValues.get(client.id) ?? newVolume;
-      if (Math.abs(newVolume - startValue) > this.KNOB_GRAB_TOLERANCE) {
-        console.log(`PlayerToolbarComponent: Ignoring volume jump for ${client.id} (${startValue} -> ${newVolume}). Drag the knob to change volume.`);
-        this.gestureStates.set(client.id, 'rejected');
-        return;
-      }
-      this.gestureStates.set(client.id, 'accepted');
     }
 
     // Immediately track the optimistic volume so the local view freezes on the current slider value
@@ -192,34 +165,11 @@ export class PlayerToolbarComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   knobMoveStartEvent(clientId: string, event: any): void {
-    console.log(`Knob move started for client ${clientId}:`, event);
     this.draggingClients.set(clientId, true);
-    this.gestureStates.set(clientId, 'pending');
-    const startValue = event?.detail?.value;
-    if (typeof startValue === 'number') {
-      this.gestureStartValues.set(clientId, startValue);
-    } else {
-      this.gestureStartValues.delete(clientId);
-    }
   }
 
   knobMoveEndEvent(clientId: string, event: any): void {
-    console.log(`Knob move ended for client ${clientId}:`, event);
     this.draggingClients.set(clientId, false);
-    this.lastDragEndTimes.set(clientId, Date.now());
-
-    // If the gesture was rejected (tap/drag on the track away from the knob), the range element
-    // has already moved visually. ngModel won't reset it because the bound value didn't change,
-    // so put the knob back by hand.
-    if (this.gestureStates.get(clientId) === 'rejected') {
-      const restoreValue = this.optimisticVolumes.get(clientId) ?? this.gestureStartValues.get(clientId);
-      const rangeEl = event?.target as HTMLIonRangeElement | undefined;
-      if (rangeEl && restoreValue !== undefined) {
-        rangeEl.value = restoreValue;
-      }
-    }
-    this.gestureStates.delete(clientId);
-    this.gestureStartValues.delete(clientId);
   }
 
   onCoverImageError(event: Event): void {
