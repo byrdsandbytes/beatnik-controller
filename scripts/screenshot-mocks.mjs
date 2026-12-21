@@ -2,7 +2,7 @@
  * Fake device data for scripts/screenshots.mjs.
  *
  * Shapes follow the app's service types:
- *   - Beatnik API (http://<host>:3000/api/...): src/app/services/beatnik-*.service.ts
+ *   - Beatnik API (http://<host>:4410/api/..., legacy port 3000): src/app/services/beatnik-*.service.ts
  *   - CamillaDSP websocket (ws://<host>:1234): src/app/services/camilla-dsp.service.ts
  *   - mDNS (window.mDNS bridge of @byrds/capacitor-mdns)
  */
@@ -26,6 +26,9 @@ const CAMILLA_CONFIGS = [
   'beatnik_night_mode.yml',
   'living_room_room_correction.yml',
 ];
+
+/** Ports the app tries for the Beatnik API (see src/app/services/beatnik-api.service.ts). */
+export const BEATNIK_API_PORTS = new Set(['4410', '3000']);
 
 /** Responses keyed by `METHOD /api/...` path. */
 export const BEATNIK_API = {
@@ -52,16 +55,18 @@ export const BEATNIK_API = {
   'GET /api/update/status': {
     busy: false,
     targets: [
-      { target: 'bleno', state: 'idle' },
+      { target: 'bleno', state: 'idle', prerelease: false },
       { target: 'controller', state: 'success', startedAt: ago(61), finishedAt: ago(59), message: 'Updated to 0.8.2' },
-      { target: 'api', state: 'idle' },
+      { target: 'raspotify', state: 'idle' },
+      { target: 'api', state: 'idle', prerelease: false },
     ],
   },
   'GET /api/update/versions': {
     versions: [
-      { target: 'bleno', installed: true, version: '0.4.1', image: 'ghcr.io/byrdsandbytes/beatnik-bleno:latest', imageId: 'sha256:4f2a9c1e7b3d' },
-      { target: 'controller', installed: true, version: '0.8.2', image: 'ghcr.io/byrdsandbytes/beatnik-controller:latest', imageId: 'sha256:9b81d0e44a6c' },
-      { target: 'api', installed: true, version: '0.6.0', image: 'ghcr.io/byrdsandbytes/beatnik-api:latest', imageId: 'sha256:c03e5f7a12d8' },
+      { target: 'bleno', installed: true, version: '0.4.1', updatable: true },
+      { target: 'controller', installed: true, version: '0.8.2', updatable: true, image: 'ghcr.io/byrdsandbytes/beatnik-controller:latest', imageId: 'sha256:9b81d0e44a6c' },
+      { target: 'api', installed: true, version: '0.6.0', updatable: true },
+      { target: 'raspotify', installed: true, version: '0.45.0', updatable: true },
     ],
   },
   'GET /api/snapcast/status': { active: true, enabled: true },
@@ -178,9 +183,9 @@ export const MDNS_SERVICES = {
     service('_snapcast._tcp.', 'Snapcast', 'beatnik-server', '192.168.1.150', 1704),
   ],
   '_beatnik._tcp.': [
-    service('_beatnik._tcp.', 'beatnik-server', 'beatnik-server', '192.168.1.150', 3000),
-    service('_beatnik._tcp.', 'beatnik-livingroom', 'beatnik-livingroom', '192.168.1.151', 3000),
-    service('_beatnik._tcp.', 'beatnik-kitchen', 'beatnik-kitchen', '192.168.1.152', 3000),
-    service('_beatnik._tcp.', 'beatnik-terrace-l', 'beatnik-terrace-l', '192.168.1.154', 3000),
+    service('_beatnik._tcp.', 'beatnik-server', 'beatnik-server', '192.168.1.150', 4410),
+    service('_beatnik._tcp.', 'beatnik-livingroom', 'beatnik-livingroom', '192.168.1.151', 4410),
+    service('_beatnik._tcp.', 'beatnik-kitchen', 'beatnik-kitchen', '192.168.1.152', 4410),
+    service('_beatnik._tcp.', 'beatnik-terrace-l', 'beatnik-terrace-l', '192.168.1.154', 4410),
   ],
 };

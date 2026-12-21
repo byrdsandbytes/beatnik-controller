@@ -26,15 +26,15 @@ describe('DemoApiInterceptor', () => {
   afterEach(() => backend.verify());
 
   it('passes requests through when demo mode is off', () => {
-    http.get('http://10.0.0.2:3000/api/system/info').subscribe();
-    backend.expectOne('http://10.0.0.2:3000/api/system/info').flush({});
+    http.get('http://10.0.0.2:4410/api/system/info').subscribe();
+    backend.expectOne('http://10.0.0.2:4410/api/system/info').flush({});
   });
 
   it('answers Beatnik API requests itself in demo mode', async () => {
     demo.enabled.set(true);
-    const info = await firstValueFrom(http.get<{ hostname: string }>('http://10.0.0.2:3000/api/system/info'));
+    const info = await firstValueFrom(http.get<{ hostname: string }>('http://10.0.0.2:4410/api/system/info'));
     expect(info.hostname).toMatch(/^beatnik-/);
-    backend.expectNone('http://10.0.0.2:3000/api/system/info');
+    backend.expectNone('http://10.0.0.2:4410/api/system/info');
   });
 
   it('still lets other requests through in demo mode', () => {

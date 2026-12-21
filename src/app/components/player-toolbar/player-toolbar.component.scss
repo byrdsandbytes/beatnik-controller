@@ -26,6 +26,14 @@
     --bar-background: rgba(var(--ion-color-primary-contrast-rgb), 0.25);
     --bar-background-active: var(--ion-color-primary-contrast);
     --knob-background: var(--ion-color-primary-contrast);
+
+    // Drag only: taps on the track don't jump the volume. Only the knob (its larger touch handle) takes
+    // pointer events; they bubble to the range's drag gesture.
+    pointer-events: none;
+
+    &::part(knob-handle) {
+      pointer-events: auto;
+    }
   }
   
 

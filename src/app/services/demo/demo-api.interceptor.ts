@@ -8,7 +8,7 @@ import { DemoModeService } from './demo-mode.service';
 const DEMO_LATENCY_MS = 250;
 
 /**
- * In demo mode, answers Beatnik API requests (`http://<host>:3000/api/...`) from DemoBeatnikApi
+ * In demo mode, answers Beatnik API requests (`http://<host>:<port>/api/...`) from DemoBeatnikApi
  * instead of the network. All other requests (assets, Snapcast, …) pass through unchanged.
  */
 @Injectable()

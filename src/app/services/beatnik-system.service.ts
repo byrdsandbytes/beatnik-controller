@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { BeatnikApiService } from './beatnik-api.service';
 import { VersionInfo } from './beatnik-update.service';
 
 export interface NetworkQuality {
@@ -51,30 +52,26 @@ export interface GenericResponse {
   providedIn: 'root'
 })
 export class BeatnikSystemService {
-  constructor(private http: HttpClient) {}
-
-  private getApiUrl(host: string): string {
-    return `http://${host}:3000/api/system`;
-  }
+  constructor(private http: HttpClient, private api: BeatnikApiService) {}
 
   /**
    * Get current system information (hostname, IP, RAM, temp)
    */
   getInfo(host: string): Observable<SystemInfo> {
-    return this.http.get<SystemInfo>(`${this.getApiUrl(host)}/info`);
+    return this.api.request(host, api => this.http.get<SystemInfo>(`${api}/system/info`));
   }
 
   /**
    * Send a command to the LED
    */
   setLedState(payload: LedCommand, host: string): Observable<GenericResponse> {
-    return this.http.post<GenericResponse>(`${this.getApiUrl(host)}/led`, payload);
+    return this.api.request(host, api => this.http.post<GenericResponse>(`${api}/system/led`, payload));
   }
 
   /**
    * Reboot the system via the system API
    */
   reboot(host: string): Observable<GenericResponse> {
-    return this.http.post<GenericResponse>(`${this.getApiUrl(host)}/reboot`, {});
+    return this.api.request(host, api => this.http.post<GenericResponse>(`${api}/system/reboot`, {}));
   }
 }

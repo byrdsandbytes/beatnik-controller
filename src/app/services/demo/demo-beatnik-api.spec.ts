@@ -2,13 +2,30 @@ import { DEMO_PLAYBACK_CONFIGS, DemoBeatnikApi } from './demo-beatnik-api';
 
 describe('DemoBeatnikApi', () => {
   let api: DemoBeatnikApi;
-  const base = 'http://192.168.1.151:3000/api';
+  const base = 'http://192.168.1.151:4410/api';
 
   beforeEach(() => api = new DemoBeatnikApi());
 
   it('ignores non Beatnik API URLs', () => {
     expect(api.handle('GET', 'assets/mock/json/server-state.json', null)).toBeNull();
     expect(api.handle('GET', 'http://192.168.1.151:1780/jsonrpc', null)).toBeNull();
+    expect(api.handle('GET', 'http://192.168.1.151:8080/api/system/info', null)).toBeNull();
+  });
+
+  it('starts updates with or without pre-releases and reports the channel in the status', () => {
+    const plain = api.handle('POST', `${base}/update/all`, {})!.body as { targets: string[]; prerelease: boolean };
+    expect(plain.targets).toEqual(['bleno', 'controller', 'raspotify', 'api']);
+    expect(plain.prerelease).toBeFalse();
+
+    const beta = api.handle('POST', `${base}/update/api?prerelease=true`, {})!.body as { prerelease: boolean };
+    expect(beta.prerelease).toBeTrue();
+    const status = api.handle('GET', `${base}/update/status`, null)!.body as { targets: { target: string; prerelease?: boolean }[] };
+    expect(status.targets.find(t => t.target === 'api')?.prerelease).toBeTrue();
+    expect(status.targets.find(t => t.target === 'controller')?.prerelease).toBeUndefined();
+  });
+
+  it('answers on the legacy port 3000 too', () => {
+    expect(api.handle('GET', 'http://192.168.1.151:3000/api/system/info', null)?.status).toBe(200);
   });
 
   it('answers hardware, system, snapcast and update reads', () => {
