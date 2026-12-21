@@ -2,10 +2,21 @@
 ## [Unreleased]
 
 ### Added
+- Add AirPlay settings (Shairport Sync volume and playback options) on AirPlay stream pages
 - Add reset for the CamillaDSP clipped samples counter in the DSP health strip
+- Add Vinyl scene to the visualizer
+- Show installed component versions on the hardware info page
+- Add pre-release (beta) channel and Raspotify to device updates (expert mode)
+- Support the Beatnik API on the new port 4410 and the old port 3000
 
 ### Changed
+- Volume sliders only change by dragging the knob; tapping the track does nothing
+- Pull down to refresh instead of a refresh button on device and client pages
+- Clean up device info, hardware info, server status and settings pages
 - Show alerts and popovers dark, also in light mode
+
+### Fixed
+- Fix scrolling issue on Android
 
 ## [0.8.4] - 2026-12-04
 
