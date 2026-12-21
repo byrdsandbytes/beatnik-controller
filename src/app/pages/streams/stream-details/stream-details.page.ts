@@ -127,6 +127,15 @@ export class StreamDetailsPage implements OnInit {
     };
   }
 
+  /** Host of the Snapcast server, whose Beatnik API holds the AirPlay (Shairport Sync) settings. */
+  get serverHost(): string | null {
+    return this.snapcastService.serverHost;
+  }
+
+  isAirplay(stream: Stream): boolean {
+    return (stream.uri?.scheme ?? '').toLowerCase() === 'airplay';
+  }
+
   /** Assigns this stream to a group ("Play here"). */
   async playInGroup(room: RoomView, stream: Stream): Promise<void> {
     if (room.here || this.switchingGroups.has(room.group.id)) {

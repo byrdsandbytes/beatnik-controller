@@ -1,0 +1,98 @@
+:host {
+  display: block;
+}
+
+.intro {
+  margin: 0;
+  padding: 12px 16px 4px;
+  font-size: 0.8rem;
+  color: rgba(var(--ion-color-primary-contrast-rgb), 0.6);
+}
+
+.section {
+  margin: 16px 16px 4px;
+  font-size: 0.75rem;
+  font-weight: var(--beatnik-heading-weight);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(var(--ion-color-primary-contrast-rgb), 0.6);
+}
+
+ion-item {
+  --color: var(--ion-color-primary-contrast);
+
+  h3 {
+    font-weight: var(--beatnik-heading-weight);
+  }
+
+  p {
+    color: rgba(var(--ion-color-primary-contrast-rgb), 0.6);
+    font-size: 0.75rem;
+  }
+
+  p.error {
+    color: var(--ion-color-danger-tint);
+  }
+}
+
+ion-select {
+  --placeholder-color: rgba(var(--ion-color-primary-contrast-rgb), 0.6);
+  --placeholder-opacity: 1;
+  max-width: 45%;
+}
+
+.number {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 7.5rem;
+
+  ion-input {
+    --placeholder-color: rgba(var(--ion-color-primary-contrast-rgb), 0.6);
+    --placeholder-opacity: 1;
+    text-align: right;
+    min-height: 32px;
+    border-bottom: 1px solid rgba(var(--ion-color-primary-contrast-rgb), 0.3);
+  }
+
+  .hint {
+    font-size: 0.7rem;
+    color: rgba(var(--ion-color-primary-contrast-rgb), 0.5);
+    white-space: nowrap;
+  }
+}
+
+.invalid .number ion-input {
+  border-bottom-color: var(--ion-color-danger-tint);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px 16px;
+}
+
+// Uncoloured clear/outline buttons default to primary, invisible on primary cards.
+.console-button {
+  --color: var(--ion-color-primary-contrast);
+  --border-color: var(--ion-color-primary-contrast);
+}
+
+.save-button {
+  --background: var(--ion-color-primary-contrast);
+  --color: var(--ion-color-primary);
+  --border-radius: 0;
+}
+
+// No spin arrows on the number fields (the native input is created by ion-input, hence ::ng-deep)
+:host ::ng-deep .number input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}

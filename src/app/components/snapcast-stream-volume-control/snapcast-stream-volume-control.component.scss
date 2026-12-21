@@ -1,0 +1,9 @@
+// Drag only, like the client sliders in the player toolbar: taps on the track don't jump the volume.
+// Only the knob (its larger touch handle) takes pointer events; they bubble to the range's drag gesture.
+.summary-range {
+  pointer-events: none;
+
+  &::part(knob-handle) {
+    pointer-events: auto;
+  }
+}

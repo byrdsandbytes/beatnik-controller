@@ -1,0 +1,59 @@
+@switch (state) {
+  @case ('loading') {
+    <ion-item color="primary" lines="none">
+      <ion-spinner slot="start" name="dots"></ion-spinner>
+      <ion-label>Loading AirPlay settings…</ion-label>
+    </ion-item>
+  }
+  @case ('error') {
+    <ion-item color="primary" lines="none">
+      <ion-icon slot="start" name="alert-circle-outline" aria-hidden="true"></ion-icon>
+      <ion-label class="ion-text-wrap">
+        <h3>AirPlay settings unavailable</h3>
+        <p>The Beatnik API on {{ host }} didn't answer, or doesn't support AirPlay settings yet.</p>
+      </ion-label>
+      <ion-button slot="end" class="console-button" fill="outline" size="small" (click)="load()">Retry</ion-button>
+    </ion-item>
+  }
+  @case ('ready') {
+    <p class="intro">For all AirPlay streams of this server. Empty fields use Shairport Sync's default.</p>
+    @for (section of sections; track section.title) {
+      <h4 class="section">{{ section.title }}</h4>
+      @for (field of section.fields; track field.key; let last = $last) {
+        <ion-item color="primary" [lines]="last ? 'none' : 'inset'" [class.invalid]="errors[field.key]">
+          <ion-label class="ion-text-wrap">
+            <h3>{{ field.label }}</h3>
+            <p>{{ field.spec.description }}</p>
+            @if (errors[field.key]) {
+              <p class="error">{{ errors[field.key] }}</p>
+            }
+          </ion-label>
+          @if (field.spec.type === 'enum') {
+            <ion-select slot="end" interface="popover" [value]="draft[field.key]" placeholder="Default"
+              (ionChange)="onInput(field, $event.detail.value)" [attr.aria-label]="field.label">
+              <ion-select-option value="">Default</ion-select-option>
+              @for (option of field.spec.values; track option) {
+                <ion-select-option [value]="option">{{ option }}</ion-select-option>
+              }
+            </ion-select>
+          } @else {
+            <div slot="end" class="number">
+              <ion-input type="number" inputmode="decimal" [value]="draft[field.key]" placeholder="Default"
+                [min]="field.spec.min" [max]="field.spec.max" [step]="field.spec.type === 'int' ? 1 : 'any'"
+                (ionInput)="onInput(field, $event.detail.value)" [attr.aria-label]="field.label"></ion-input>
+              <span class="hint">{{ field.unit }}{{ field.unit && rangeText(field.spec) ? ' · ' : '' }}{{ rangeText(field.spec) }}</span>
+            </div>
+          }
+        </ion-item>
+      }
+    }
+    <div class="actions">
+      <ion-button class="console-button" fill="clear" size="small" [disabled]="!hasChanges || saving" (click)="discard()">
+        Discard
+      </ion-button>
+      <ion-button class="save-button" size="small" [disabled]="!hasChanges || hasErrors || saving" (click)="confirmSave()">
+        {{ saving ? 'Saving…' : 'Save' }}
+      </ion-button>
+    </div>
+  }
+}

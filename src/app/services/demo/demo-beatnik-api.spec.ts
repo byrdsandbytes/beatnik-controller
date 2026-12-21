@@ -56,4 +56,18 @@ describe('DemoBeatnikApi', () => {
   it('answers unknown endpoints with 404', () => {
     expect(api.handle('DELETE', `${base}/hardware/everything`, null)!.status).toBe(404);
   });
+
+  it('reads and writes the Shairport Sync settings', () => {
+    const url = 'http://10.0.0.5:4410/api/snapcast/shairport/config';
+    const get = api.handle('GET', url, null)!.body as { settings: Record<string, unknown>; editable: object };
+    expect(Object.keys(get.editable)).toContain('volume_range_db');
+
+    const put = api.handle('PUT', url, { volume_range_db: 60, ignore_volume_control: null })!;
+    expect(put.status).toBe(200);
+    expect((put.body as { settings: Record<string, unknown> }).settings).toEqual(jasmine.objectContaining({ volume_range_db: 60 }));
+    expect((put.body as { settings: Record<string, unknown> }).settings['ignore_volume_control']).toBeUndefined();
+
+    expect(api.handle('PUT', url, { volume_range_db: 10 })!.status).toBe(400);
+    expect(api.handle('PUT', url, { name: 'x' })!.status).toBe(400);
+  });
 });

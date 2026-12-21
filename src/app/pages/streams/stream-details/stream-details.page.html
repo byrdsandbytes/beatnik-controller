@@ -121,6 +121,16 @@
             </ion-accordion>
           </ion-accordion-group>
         </ion-card>
+
+        <!-- AirPlay: Shairport Sync settings on the server -->
+        <ng-container *ngIf="isAirplay(view.stream) && serverHost">
+          <ion-list-header color="primary">
+            <ion-label>AirPlay settings</ion-label>
+          </ion-list-header>
+          <ion-card color="primary" class="ion-no-margin">
+            <app-shairport-settings [host]="serverHost"></app-shairport-settings>
+          </ion-card>
+        </ng-container>
       </div>
     </div>
 

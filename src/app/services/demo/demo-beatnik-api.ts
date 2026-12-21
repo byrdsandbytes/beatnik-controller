@@ -1,6 +1,6 @@
 import { SUPPORTED_HATS } from 'src/app/constant/hat.constant';
 import type { HardwareStatus, HatProfile } from '../beatnik-hardware.service';
-import type { SnapcastStatus } from '../beatnik-snapcast.service';
+import type { ShairportConfig, ShairportSettings, ShairportSettingSpec, SnapcastStatus } from '../beatnik-snapcast.service';
 import type { SystemInfo } from '../beatnik-system.service';
 import type { UpdateOverview, UpdateStatus, UpdateTarget, VersionsResponse } from '../beatnik-update.service';
 import { BEATNIK_API_PORTS } from '../beatnik-api.service';
@@ -21,6 +21,21 @@ export const DEMO_PREAMP_CONFIGS = ['preamp-flat.yml', 'preamp-riaa.yml'];
 
 const NOTE = 'Demo mode: nothing was changed on a real device.';
 
+/** What the API reports as editable Shairport Sync settings (`general` group). */
+export const DEMO_SHAIRPORT_EDITABLE: ShairportConfig['editable'] = {
+  ignore_volume_control: { type: 'enum', values: ['yes', 'no'], description: 'Ignore the volume set on the AirPlay sender and always play at full level.' },
+  volume_control_profile: { type: 'enum', values: ['standard', 'flat', 'dasl_tapered'], description: 'How the sender volume maps to attenuation.' },
+  volume_range_db: { type: 'int', min: 30, max: 150, description: 'Range of the volume control in dB.' },
+  volume_max_db: { type: 'float', min: -96.2, max: 0, description: 'Attenuation at full volume in dB.' },
+  default_airplay_volume: { type: 'float', min: -30, max: 0, description: 'Volume for new AirPlay sessions in AirPlay units (-30 to 0).' },
+  interpolation: { type: 'enum', values: ['auto', 'basic', 'soxr', 'vernier'], description: 'How samples are added or dropped to stay in sync.' },
+  playback_mode: { type: 'enum', values: ['stereo', 'mono', 'reverse stereo', 'both left', 'both right'], description: 'Channel mode of the output.' },
+  drift_tolerance_in_seconds: { type: 'float', min: 0, description: 'Allowed timing error before correcting.' },
+  resync_threshold_in_seconds: { type: 'float', min: 0, description: 'Timing error that triggers a resync; 0 disables resync.' },
+  audio_backend_latency_offset_in_seconds: { type: 'float', min: -10, max: 10, description: 'Offset added to the latency, to line up with other outputs.' },
+  audio_backend_buffer_desired_length_in_seconds: { type: 'float', min: 0, description: 'Audio kept in the output buffer.' },
+};
+
 interface DemoDevice {
   hatId: string;
   prerelease: boolean; // Whether the last update included pre-releases
@@ -29,6 +44,8 @@ interface DemoDevice {
   snapserverActive: boolean;
   snapserverEnabled: boolean;
   ledColor: [number, number, number];
+  shairport: ShairportSettings;
+  shairportFileExists: boolean;
 }
 
 function hatProfile(id: string): HatProfile {
@@ -105,6 +122,14 @@ export class DemoBeatnikApi {
       case 'POST snapcast/restart-client':
         return ok({ success: true, message: NOTE });
 
+      case 'GET snapcast/shairport/config':
+        return ok({
+          path: '/etc/shairport-snapcast.conf', exists: device.shairportFileExists,
+          settings: { ...device.shairport }, editable: DEMO_SHAIRPORT_EDITABLE,
+        } satisfies ShairportConfig);
+      case 'PUT snapcast/shairport/config':
+        return this.updateShairport(device, body, query.get('restart') !== 'false');
+
       // --- updates ---
       case 'GET update/status':
         return ok(this.updateStatus(device));
@@ -134,6 +159,8 @@ export class DemoBeatnikApi {
         snapserverActive: seed % 4 === 0,
         snapserverEnabled: seed % 4 === 0,
         ledColor: [245, 243, 232],
+        shairport: { name: '%H', output_backend: 'stdout', ignore_volume_control: 'yes' },
+        shairportFileExists: true,
       };
       this.devices.set(host, device);
     }
@@ -176,6 +203,31 @@ export class DemoBeatnikApi {
       },
       versions: this.versions().versions,
     };
+  }
+
+  /** Like the API: unknown keys or values out of range are a 400, null removes a setting. */
+  private updateShairport(device: DemoDevice, body: unknown, restart: boolean): DemoApiResponse {
+    const changes = (body ?? {}) as Record<string, unknown>;
+    const next = { ...device.shairport };
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null || value === undefined) {
+        delete next[key];
+        continue;
+      }
+      const spec = (DEMO_SHAIRPORT_EDITABLE as Record<string, ShairportSettingSpec>)[key];
+      const error = !spec ? `${key} can't be changed`
+        : spec.type === 'enum' ? (spec.values.includes(String(value)) ? null : `${key} must be one of ${spec.values.join(', ')}`)
+        : typeof value !== 'number' || (spec.type === 'int' && !Number.isInteger(value))
+          || (spec.min !== undefined && value < spec.min) || (spec.max !== undefined && value > spec.max)
+          ? `${key} is out of range` : null;
+      if (error) {
+        return { status: 400, body: { error } };
+      }
+      next[key] = value as string | number;
+    }
+    device.shairport = next;
+    device.shairportFileExists = true;
+    return { status: 200, body: { status: 'success', settings: { ...next }, snapserverRestarted: restart && device.snapserverActive } };
   }
 
   private snapcastStatus(device: DemoDevice): SnapcastStatus {
